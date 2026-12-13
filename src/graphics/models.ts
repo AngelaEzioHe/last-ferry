@@ -1,0 +1,176 @@
+import * as T from 'three'
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+
+export type Point = [number, number, number]
+const models: Record<string, T.Group> = {}
+export async function loadModels(progress = (n: number) => {}) {
+  const loader = new GLTFLoader()
+  const embedded = (window as Window & { harborAssets?: Record<string, string> }).harborAssets
+  const files: string[] = embedded
+    ? Object.keys(embedded)
+    : await (await fetch('./models/manifest.json')).json()
+  let loaded = 0
+  await Promise.all(
+    files.map(async (name) => {
+      const gltf = await loader.loadAsync(embedded?.[name] ?? './models/' + name + '.glb')
+      models[name] = gltf.scene
+      progress(++loaded / files.length)
+    }),
+  )
+}
+const cube = new T.BoxGeometry()
+const yAxis = new T.Vector3(0, 1, 0)
+const v = (p: Point) => new T.Vector3(...p)
+function matrix(p: Point, s: Point, yaw = 0) {
+  return new T.Matrix4().compose(v(p), new T.Quaternion().setFromAxisAngle(yAxis, yaw), v(s))
+}
+// Combine per-material Blender primitives into a single batch with per-vertex paint.
+export class Batch {
+  pieces: T.BufferGeometry[] = []
+  add(shape: T.BufferGeometry, transform: T.Matrix4, paint: string) {
+    const g = new T.BufferGeometry()
+    g.setAttribute('position', shape.attributes.position.clone())
+    g.setAttribute('normal', shape.attributes.normal.clone())
+    g.setIndex(shape.index?.clone() || null)
+    g.applyMatrix4(transform)
+    const count = g.attributes.position.count
+    const attr = new T.BufferAttribute(new Float32Array(count * 4), 4)
+    const color = parseInt(paint.slice(-6), 16)
+    for (let i = 0; i < count; i++)
+      attr.setXYZW(
+        i,
+        (color >> 16) / 255,
+        ((color >> 8) & 255) / 255,
+        (color & 255) / 255,
+        paint.startsWith('L') ? 1 : 0,
+      )
+    g.setAttribute('tint', attr)
+    this.pieces.push(g)
+  }
+  box(p: Point, s: Point, c: string, yaw = 0) {
+    this.add(cube, matrix(p, s, yaw), c)
+  }
+  rod(a: Point, b: Point, width: number, c: string, sides = 0, rTop = 1) {
+    const dir = v(b).sub(v(a)),
+      mid = v(a).add(v(b)).multiplyScalar(0.5)
+    const size = new T.Vector3(width, dir.length(), width)
+    const q = new T.Quaternion().setFromUnitVectors(yAxis, dir.normalize())
+    this.add(
+      sides ? new T.CylinderGeometry(0.5 * rTop, 0.5, 1, sides) : cube,
+      new T.Matrix4().compose(mid, q, size),
+      c,
+    )
+  }
+  model(name: string, p: Point, yaw = 0, color?: string, scale = 1) {
+    const root = models[name]
+    root.updateMatrixWorld()
+    const m = matrix(p, [scale, scale, scale], yaw)
+    root.traverse((o) => {
+      if (!(o instanceof T.Mesh)) return
+      const paint = o.material.name
+      this.add(o.geometry, m.clone().multiply(o.matrixWorld), paint[0] === 'P' && color ? color : paint)
+    })
+  }
+  build(material: T.Material) {
+    const g = mergeGeometries(this.pieces)!
+    this.pieces = []
+    return new T.Mesh(g, material)
+  }
+}
+export function rig(name: string, material: T.Material, color?: string) {
+  function convert(obj: T.Object3D) {
+    const batch = new Batch()
+    const parts: T.Object3D[] = []
+    function collect(node: T.Object3D) {
+      if (node instanceof T.Mesh) {
+        const paint = node.material.name
+        batch.add(node.geometry, new T.Matrix4(), paint[0] === 'P' && color ? color : paint)
+      }
+    }
+    collect(obj)
+    for (const child of obj.children) {
+      if (child instanceof T.Mesh && !child.children.length && !/^(Beacon|Switch|.*Boot)/.test(child.name))
+        collect(child)
+      else parts.push(convert(child))
+    }
+    const result = batch.pieces.length ? batch.build(material) : new T.Group()
+    result.position.copy(obj.position)
+    result.quaternion.copy(obj.quaternion)
+    result.name = obj.name.replace(name + '_', '')
+    parts.forEach((child) => result.add(child))
+    return result
+  }
+  return convert(models[name].getObjectByName(name)!)
+}
+
+// Keep a single lightweight inspector context and render only on open or rotation.
+// The diorama uses the original glTF materials instead of the storm shaders.
+const equipment: Record<string, string> = {
+  kit: 'TraumaKit',
+  cell: 'DryCell',
+  water: 'Flask',
+  ration: 'FieldRation',
+  chip: 'Circuit',
+  key: 'CustomsKey',
+  parcel: 'Medicine',
+  upgrade: 'Capacitor',
+  card: 'Pass',
+  array: 'Receiver',
+  belt: 'FanBelt',
+  fuse: 'LinkFuse',
+}
+class Turntable {
+  renderer = new T.WebGLRenderer({ alpha: true, antialias: true })
+  camera = new T.PerspectiveCamera(37, 2.2, 0.12, 16)
+  scene = new T.Scene()
+  pivot = new T.Group()
+  render = () => this.renderer.render(this.scene, this.camera)
+  constructor() {
+    this.camera.position.z = 3.35
+    const light = (color: number, strength: number, x: number, y: number, z: number) => {
+      const l = new T.DirectionalLight(color, strength)
+      l.position.set(x, y, z)
+      this.scene.add(l)
+    }
+    light(0xffe6bd, 2.3, -3, 4, 4)
+    light(0x85cdff, 4.7, 4, 2, -3)
+    this.scene.add(this.pivot, new T.HemisphereLight(0xf4faff, 0x7398ac, 1.25))
+    this.renderer.setSize(880, 400, false)
+    const c = this.renderer.domElement
+    c.tabIndex = 0
+    c.onpointerdown = (e) => c.setPointerCapture(e.pointerId)
+    c.onpointermove = (e) => {
+      if (c.hasPointerCapture(e.pointerId)) {
+        this.pivot.rotation.y += e.movementX * 0.019
+        this.pivot.rotation.x += e.movementY * 0.019
+        this.render()
+      }
+    }
+    c.onkeydown = (e) => {
+      if (e.key.startsWith('Arrow')) {
+        e.preventDefault()
+        this.pivot.rotation.y += (Number(e.key === 'ArrowRight') - Number(e.key === 'ArrowLeft')) * 0.26
+        this.pivot.rotation.x += (Number(e.key === 'ArrowDown') - Number(e.key === 'ArrowUp')) * 0.26
+        this.render()
+      }
+    }
+  }
+  show(k: string, container: HTMLElement) {
+    const model = models[equipment[k]].clone()
+    const size = new T.Box3().setFromObject(model).getBoundingSphere(new T.Sphere())
+    model.position.sub(size.center)
+    this.pivot.clear().add(model)
+    this.pivot.scale.setScalar(0.96 / size.radius)
+    this.pivot.rotation.set(0.25, -0.37, -0.12)
+    container.append(this.renderer.domElement)
+    this.renderer.domElement.setAttribute('aria-label', container.textContent ?? '')
+    this.render()
+  }
+}
+let table: Turntable | undefined
+export function inspectItem(k: string, container: HTMLElement) {
+  if (!equipment[k]) return
+  table ??= new Turntable()
+  table.show(k, container)
+}

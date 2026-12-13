@@ -1,0 +1,32 @@
+{
+  "name": "last-ferry",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --strictPort",
+    "build": "npm run verify && tsc --noEmit && vite build --base=./ && node tools/standalone.mjs",
+    "assets": "node tools/blender.mjs && npm run verify",
+    "test": "node tests/play.mjs",
+    "test:offline": "node tests/offline.mjs",
+    "screenshots": "node tests/areas.mjs && node tests/check.mjs",
+    "verify": "node tools/verify.mjs",
+    "test:seeds": "node tests/crossings.mjs",
+    "preview": "vite preview --host 127.0.0.1"
+  },
+  "dependencies": {
+    "three": "0.186.1"
+  },
+  "devDependencies": {
+    "@types/three": "0.186.0",
+    "playwright": "1.58.2",
+    "prettier": "^3.8.1",
+    "typescript": "5.9.3",
+    "vite": "7.3.1"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "description": "A bilingual first-person survival game set in a storm-bound harbor, built with Three.js and Blender."
+}
