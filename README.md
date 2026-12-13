@@ -4,6 +4,10 @@
 
 一款用 Three.js 和 Blender 制作的第一人称 3D 生存探索游戏。穿过暴雨中的港区，恢复供电，联系灯塔，在渡轮离岸前决定要为谁绕路。
 
+**[▶ 在线试玩](https://angelaeziohe.github.io/last-ferry/)**　·　[下载离线版](https://github.com/AngelaEzioHe/last-ferry/releases/download/v2.0.0/Last-Ferry.html)　·　[操作说明](#第一局怎么玩)
+
+需要桌面键鼠和支持 WebGL 2 的浏览器。进度保存在当前浏览器，网页版与本地 HTML 文件的存档可能不互通。
+
 ![暴雨中的子午线号，灯光倒映在 04 号泊位的积水里](screenshots/05-Docks.png)
 
 **桌面浏览器 · 单人 · 简体中文 / English · 支持离线 · MIT**
@@ -12,9 +16,9 @@
 
 ## 直接玩
 
-在 [Releases](https://github.com/AngelaEzioHe/last-ferry/releases) 的版本附件 **Assets** 中下载 `Last-Ferry.html`，双击用桌面 Chrome 打开。模型和音效都在文件里，无需联网或安装开发工具。若还没有发布附件，或下载的是 **Source code (zip)**，请按下方源码步骤启动。
+离线玩请从 [Releases](https://github.com/AngelaEzioHe/last-ferry/releases) 的 **Assets** 下载 `Last-Ferry.html`，双击用桌面 Chrome 打开。模型和音效都在文件里，无需联网或安装开发工具。**Source code (zip)** 是源码包，启动方法见下方说明。
 
-游戏需要键鼠和 WebGL 2。含闪电与光脉冲，可在设置中减弱闪电和镜头晃动。
+游戏含闪电与光脉冲，可在设置中减弱闪电和镜头晃动。
 
 ## 第一局怎么玩
 
@@ -33,7 +37,7 @@
 | 背包、地图、任务日志 | I 或 Tab、M、J |
 | 暂停、保存、设置 | Esc 或 P |
 
-三档难度的撤离时限分别为 18、15、12 分钟。菜单和对话期间倒计时暂停。存档保存在当前浏览器，新游戏会替换当前进度。离线版和网页预览的存档可能不互通。
+三档难度的撤离时限分别为 18、15、12 分钟。菜单和对话期间倒计时暂停。存档保存在当前浏览器，新游戏会替换当前进度。
 
 | 候船大厅 | 医疗营地 |
 | --- | --- |
