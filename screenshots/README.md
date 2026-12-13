@@ -2,7 +2,9 @@
 
 These are 1360 × 800 captures of the live WebGL renderer in Chrome. The district views use fixed cameras with the HUD and roaming infected hidden. The character comparison is staged with the same five rigs used during play. The title screen, HUD, chart and backpack were captured through the normal interface.
 
-[玩法与启动](../README.md) · [Player guide](../docs/PLAY.md) · [Development and tests](../docs/DEVELOPMENT.md)
+[中文首页](../README.md) · [English home](../README.en.md) · [Player guide](../docs/PLAY.md) · [Development and tests](../docs/DEVELOPMENT.md)
+
+The [README banner](../docs/images/last-ferry.jpg) uses the live title scene with the menu hidden and the game's [original lettering](../src/ui/lettering.ts). The [social preview](../docs/images/social-preview.jpg) pairs that lettering with the [Pier 04 capture](05-Docks.png). The home pages show the same Story opening, seed 650, in [Chinese](../docs/images/start-zh.jpg) and [English](../docs/images/start-en.jpg).
 
 ![Live title screen in Simplified Chinese](00-Menu.png)
 

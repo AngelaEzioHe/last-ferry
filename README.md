@@ -1,53 +1,62 @@
-# 末班渡轮 · Last Ferry
+<p align="center"><strong>简体中文</strong>　·　<a href="README.en.md" lang="en">English</a></p>
 
-凌晨两点，子午港的广播还在念失踪乘客的名字。最后一艘渡轮停在 04 号泊位。**如果听见自己的名字，别回答。**
+<h1 align="center">末班渡轮</h1>
 
-一款用 Three.js 和 Blender 制作的第一人称 3D 生存探索游戏。穿过暴雨中的港区，恢复供电，联系灯塔，在渡轮离岸前决定要为谁绕路。
+<p align="center">
+  <strong>如果听见自己的名字，别回答。</strong><br>
+  第一人称 3D 生存探索 · 穿过暴雨中的子午港，恢复供电，赶上末班船。
+</p>
 
-**[▶ 在线试玩](https://angelaeziohe.github.io/last-ferry/)**　·　[下载离线版](https://github.com/AngelaEzioHe/last-ferry/releases/download/v2.0.0/Last-Ferry.html)　·　[操作说明](#第一局怎么玩)
+<p align="center">
+  <a href="https://angelaeziohe.github.io/last-ferry/"><strong>▶ 在线试玩</strong></a>&ensp;·&ensp;<a href="https://github.com/AngelaEzioHe/last-ferry/releases/latest/download/Last-Ferry.html" title="下载 Last-Ferry.html"><strong>↓&nbsp;离线下载</strong></a>&ensp;·&ensp;<a href="#操作指南">操作指南</a>
+</p>
 
-需要桌面键鼠和支持 WebGL 2 的浏览器。进度保存在当前浏览器，网页版与本地 HTML 文件的存档可能不互通。
+[![子午港，凌晨两点。起重机下，穿黄雨衣的感染者挡在你和渡轮之间。点击在线试玩。](docs/images/last-ferry.jpg)](https://angelaeziohe.github.io/last-ferry/)
 
-![暴雨中的子午线号，灯光倒映在 04 号泊位的积水里](screenshots/05-Docks.png)
+<p align="center">
+  单人 · 桌面键鼠 · WebGL 2 · 中英双语<br>
+  <a href="#从源码启动">本地启动</a> · <a href="#游戏怎么做出来的">Three.js、Blender 与 Codex</a>
+</p>
 
-**桌面浏览器 · 单人 · 简体中文 / English · 支持离线 · MIT**
+## 操作指南
 
-[English player guide](docs/PLAY.md) · [更多截图](screenshots/README.md) · [开发与测试](docs/DEVELOPMENT.md) · [参与贡献](CONTRIBUTING.md)
+1. 选 **新游戏 → 故事 → 开始疏散**。航次编号留空即可，输入 `650` 可复现下图的开局。
+2. 用 **WASD** 沿候船大厅中央过道往前走，快到「04」吊牌时左转。找暖黄灯光下的桌子。
+3. 靠近并面向桌面，看到「阅读 · 末班调度单」后**长按 E**，直到档案打开。下一站是大厅右侧的值班室。
 
-## 直接玩
-
-离线玩请从 [Releases](https://github.com/AngelaEzioHe/last-ferry/releases) 的 **Assets** 下载 `Last-Ferry.html`，双击用桌面 Chrome 打开。模型和音效都在文件里，无需联网或安装开发工具。**Source code (zip)** 是源码包，启动方法见下方说明。
-
-游戏含闪电与光脉冲，可在设置中减弱闪电和镜头晃动。
-
-## 第一局怎么玩
-
-1. 选择「新游戏」→「故事」→「开始疏散」。种子留空即可，填入 `650` 可以重现同一组初始条件。
-2. 从候船大厅出发，去左前方的桌子读调度单。靠近后**长按 E**，等进度条走完。再去员工办公室取通行卡。
-3. 按 **M** 看路线，按 **J** 查缺少的线索。你需要修好两台泵、恢复通讯，再从 04 号泊位登船。目标标记指向目的地，遇到围墙要自己找路。
-4. 手电与光脉冲共用电池。遇到感染者可以蹲行绕开，或用脉冲争取时间。救助幸存者、搜集档案会改变结局。
-
-| 操作 | 按键 |
+| 想做什么 | 按键 |
 | --- | --- |
-| 移动、冲刺、切换蹲行 | WASD、Shift、C |
-| 环顾 | 鼠标，无法捕获时拖动或用方向键 |
-| 搜索、交谈、操作设备 | 长按 E |
-| 光脉冲、切换手电 | 左键或空格、F |
-| 使用急救包、电池 | 1、2 |
+| 移动、环顾 | WASD、鼠标。若鼠标未锁定，可拖动或用方向键 |
+| 冲刺、蹲行 | 按住 Shift、按 C 切换蹲行 |
+| 阅读、搜寻、交谈、躲藏 | 长按 E |
+| 切换手电亮度、释放光脉冲 | F、鼠标左键或空格 |
+| 急救、换电池 | 1、2 |
 | 背包、地图、任务日志 | I 或 Tab、M、J |
 | 暂停、保存、设置 | Esc 或 P |
 
-三档难度的撤离时限分别为 18、15、12 分钟。菜单和对话期间倒计时暂停。存档保存在当前浏览器，新游戏会替换当前进度。
+**离线游玩**　在 [版本列表](https://github.com/AngelaEzioHe/last-ferry/releases) 中找到 Assets，下载 `Last-Ferry.html`，双击用桌面 Chrome 打开。模型和音效都在文件里。GitHub 的 **Source code (zip)** 是源码包，解压后按[开发步骤](#从源码启动)启动。
 
-| 候船大厅 | 医疗营地 |
-| --- | --- |
-| ![出生点与任务提示](screenshots/Play.png) | ![雨中的分诊帐篷](screenshots/04-Medical.png) |
-| **任务地图** | **物品检查** |
-| ![港区导航](screenshots/Map.png) | ![背包里的急救箱](screenshots/Pack.png) |
+**存档**　游戏自动保存，也可在暂停菜单选「保存并继续」。新游戏会替换当前进度。网页版和本地 HTML 的存档可能不互通。
+
+**闪光提示**　游戏含闪电和光脉冲。可在设置中开启「减弱闪电」和「减少镜头晃动」。
+
+## 港区实景
+
+<p align="center">
+  <a href="docs/images/start-zh.jpg"><img width="49%" src="docs/images/start-zh.jpg" alt="故事难度下的起点，中央过道上方挂着 04 号吊牌"></a>
+  <a href="screenshots/06-Lighthouse.png"><img width="49%" src="docs/images/white-reef.jpg" alt="灯塔的光束穿过雨幕，照向码头"></a>
+  <br><sub>候船大厅 &nbsp; / &nbsp; 白礁灯塔</sub>
+</p>
+
+- **时间够不够绕路？** 故事、生存、噩梦分别有 18、15、12 分钟。修复两座泵站，再到白礁灯塔恢复通讯。先去哪座泵站由你决定。打开地图或交谈时倒计时暂停。
+- **还剩多少电？** 手电和光脉冲共用电池。脉冲能暂时制住眼前的感染者，声响也会引来附近的同类。
+- **谁能上船？** 从候船厅到 04 号泊位，七个区域里散落着十份档案。你帮过的人和带上船的证据会影响四种结局。
+
+[查看全部实机截图、地图与背包](screenshots/README.md) · [英文玩家指南（攻略默认折叠）](docs/PLAY.md)
 
 ## 从源码启动
 
-准备 **Node.js 24**（含 npm）和支持 WebGL 2 的桌面浏览器。仓库已包含 73 个 GLB 模型，只修改游戏逻辑或试玩无需安装 Blender。
+使用 **Node.js 24** 和支持 WebGL 2 的桌面浏览器。仓库已包含 73 个 GLB 模型，运行游戏无需安装 Blender。
 
 ```sh
 git clone https://github.com/AngelaEzioHe/last-ferry.git
@@ -56,32 +65,42 @@ npm ci
 npm run dev
 ```
 
-打开 [http://127.0.0.1:5173/](http://127.0.0.1:5173/)。如果使用源码压缩包，解压后在含 `package.json` 的目录从 `npm ci` 开始。按 Ctrl+C 停止服务。
+打开 [http://127.0.0.1:5173/](http://127.0.0.1:5173/)。如果下载了源码压缩包，在含 `package.json` 的目录从 `npm ci` 开始。源码中的 `index.html` 需要开发服务。
 
-| 目标 | 命令 | 结果 |
-| --- | --- | --- |
-| 生成网页和离线版 | `npm run build` | 校验模型和类型，输出到 `dist/` |
-| 本地预览构建结果 | `npm run preview` | 浏览器打开终端显示的地址 |
-| 检查离线版 | `npm run test:offline` | 构建后用 Chrome 断网测试 |
-| 测试剧情和随机性 | `npm test`、`npm run test:seeds` | 保持开发服务运行，在另一终端执行 |
-
-**常见问题**　直接双击源码里的 `index.html` 无法加载游戏，请使用开发服务或构建后的 `dist/Last-Ferry.html`。若 5173 被占用，先检查是否已启动本项目。若画面卡顿，优先调低画质和反射开销。
-
-## 代码怎么读
-
-从 [src/main.ts](src/main.ts) 开始。它加载模型、创建游戏对象，再由浏览器逐帧更新游戏。项目使用 TypeScript、Three.js、GLSL、Web Audio 与 Vite，开发过程中使用了 Codex 辅助编程和资产生成。
-
-| 目录 | 适合从这里开始的改动 |
+| 任务 | 命令 |
 | --- | --- |
-| [src/gameplay](src/gameplay) | 玩家控制、感染者、背包、任务、结局和存档 |
-| [src/world](src/world) | 港区布局、交互点、碰撞和寻路 |
-| [src/graphics](src/graphics) | 模型加载、材质、倒影、天气与远景细节 |
-| [src/ui](src/ui) · [src/audio](src/audio) | 菜单、地图、HUD 和实时合成音效 |
-| [blender](blender) · [public/models](public/models) | 可编辑资产库、Python 建模脚本和游戏实际加载的 GLB |
-| [tools](tools) · [tests](tests) | 构建、模型验证、Playwright 自动化试玩 |
+| 校验模型、检查类型，生成网页和单文件离线版 | `npm run build` → `dist/index.html`、`dist/Last-Ferry.html` |
+| 预览网页、用 Chrome 断网验证离线版 | 构建后分别运行 `npm run preview`、`npm run test:offline` |
+| 检查流程、结局和航次变化 | 保持开发服务运行，在另一终端运行 `npm test` 和 `npm run test:seeds` |
 
-想改模型可用 Blender 5.3 打开 [Harbor.blend](blender/Harbor.blend)。这里是模型库，完整地图由代码组装。**运行 `npm run assets` 会覆盖模型库、清单和导出文件，手工修改请先另存。**
+## 游戏怎么做出来的
 
-## 许可
+[入口](src/main.ts) 创建 Three.js 渲染器，加载模型，再把每帧的时间交给 [Game.frame](src/gameplay/game.ts)。游戏逻辑用 TypeScript 编写，Vite 负责构建。
 
-[MIT](LICENSE) 覆盖本项目的原创代码、建模脚本、模型与截图。欢迎学习、修改、发布和商用，分发副本或实质性部分时请保留版权及许可声明。Three.js 的许可见 [第三方声明](THIRD_PARTY_LICENSES.txt)。
+| 想改什么 | 从这里读起 |
+| --- | --- |
+| 任务、感染者、背包、存档与结局 | [gameplay](src/gameplay) · [任务依赖](src/gameplay/quest.ts) |
+| 地图、碰撞、寻路与交互点 | [world](src/world) · [分区组装](src/world/districts.ts) |
+| 雨雾、灯光、倒影与 GLSL 着色器 | [graphics](src/graphics) · [渲染器](src/graphics/render.ts) |
+| 双语界面、地图与实时合成音效 | [ui](src/ui) · [Web Audio](src/audio/audio.ts) |
+
+**程序化建模 · 从舷窗到渡轮**　[Blender Python 脚本](blender/build.py) 用船体截面生成轮廓，逐层排列甲板、栏杆和舷窗，导出 [Meridian.glb](public/models/Meridian.glb)。[加载器](src/graphics/models.ts) 读取模型，[港区代码](src/world/districts.ts) 用 `hull.model('Meridian', [2, -0.28, -82])` 放置渡轮，再加上窗外暖光和登船点。
+
+**Codex 辅助开发**　我们用 Codex 辅助编写游戏逻辑和建模脚本。调整舷窗后，可以先用 [模型检查脚本](tools/verify.mjs) 核对材质颜色，再用 [固定机位](tests/areas.mjs) 查看 04 号泊位，最后用 [Playwright](tests/play.mjs) 检查登船流程。
+
+[Harbor.blend](blender/Harbor.blend) 是可编辑的模型库。**运行 `npm run assets` 会覆盖模型库、清单和 GLB，请先另存手工修改。** 详见 [开发与测试](docs/DEVELOPMENT.md)。
+
+## 版本与计划
+
+- **当前网页版**　[GitHub Pages](https://angelaeziohe.github.io/last-ferry/) 支持直接游玩。网页和单文件下载分开发布。
+- **[v2.0.0](https://github.com/AngelaEzioHe/last-ferry/releases/tag/v2.0.0) · 2026-12-13**　首次公开发布。包含双语界面、七个区域、五类感染者、四种结局和单文件离线版。
+
+**后续计划**（尚未发布）
+
+1. 添加场景调试面板，用固定机位复现画面问题。
+2. 让手电出现在玩家手中，补上切换亮度和伸手交互的动作。
+3. 细化潮汐便利店的陈设，让玩家从货架和柜台看出撤离时发生了什么。
+
+## 参与和许可
+
+欢迎提交 [反馈与改动](CONTRIBUTING.md)。原创代码、建模脚本、模型、截图和项目封面采用 [MIT 许可](LICENSE)。分发时请保留版权和许可声明。随游戏打包的 Three.js 见 [第三方许可](THIRD_PARTY_LICENSES.txt)。

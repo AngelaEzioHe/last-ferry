@@ -1,5 +1,7 @@
 # Development
 
+[简体中文](../README.md) · [English home](../README.en.md) · [Player guide](PLAY.md)
+
 Tested with Node.js 24.15, Blender 5.3 and Chrome on Apple Silicon. The generated assets are included. From the project root, run the following commands for development.
 
 ```sh
@@ -14,7 +16,7 @@ npm run verify
 npm run build
 ```
 
-The build checks model files, colors and joints, type-checks TypeScript, builds the Vite site and inlines a standalone copy. Publish the whole **dist** folder for HTTP hosting or share **dist/Last-Ferry.html** alone for offline use. Vite reports a large JavaScript chunk because the standalone packager uses a single bundle. The development test hook is excluded from production.
+The build checks model files, colors and joints, type-checks TypeScript, builds the Vite site and inlines a standalone copy. For the web edition, [the Pages workflow](../.github/workflows/build.yml) stages `index.html`, `assets/`, `models/` and `LICENSE.txt` from `dist/`. For offline play, share **dist/Last-Ferry.html** alone. Vite reports a large JavaScript chunk because the standalone packager uses a single bundle. The development test hook is excluded from production.
 
 ### Blender workshop
 

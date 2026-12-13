@@ -1,14 +1,16 @@
 # Last Ferry · Player guide
 
-[中文说明](../README.md) · [Build from source](DEVELOPMENT.md)
+[简体中文](../README.md) · [English home](../README.en.md) · [Build from source](DEVELOPMENT.md)
 
 ## Play
 
-Download **Last-Ferry.html** from [Releases](https://github.com/AngelaEzioHe/last-ferry/releases) when available or run `npm ci` and `npm run build` from the source directory. Open the downloaded file or **dist/Last-Ferry.html** in a desktop browser with WebGL 2 enabled. This single file embeds the game, all 73 GLBs, styles, shaders and sound generators. No installation or connection is required to play. Chrome on macOS was tested. Use headphones for directional cues. The game includes flashes of lightning and a light pulse. Settings can reduce flashes and camera movement, enlarge captions, change sensitivity and volume, or hide the direction marker.
+[Play online](https://angelaeziohe.github.io/last-ferry/) · [Download Last-Ferry.html](https://github.com/AngelaEzioHe/last-ferry/releases/latest/download/Last-Ferry.html) · [All releases](https://github.com/AngelaEzioHe/last-ferry/releases)
 
-默认界面为简体中文。双击打开离线版，选择「新游戏」和难度，然后点击「开始疏散」。先到候船大厅左前方阅读调度单，长按 E 互动。按 M 查看地图，按 J 查看任务，按 I 查看背包。返回主菜单后可选择「继续游戏」。右上角可切换语言，也可在设置里减弱闪电和镜头晃动。
+Use a desktop browser with WebGL 2, a keyboard and a mouse. To play offline, double-click **Last-Ferry.html** to open it in Chrome. This single file contains the game, all 73 models, styles, shaders and sound generators. The source ZIP requires a [local build or dev server](DEVELOPMENT.md).
 
-For English, click **ENGLISH** at the upper right. Pick **New game**, choose the difficulty and click **Begin crossing**. Leave the seed blank for a new run or enter a number to repeat the same starting conditions. Seed 650 on Story is a useful first trip. Start at the desk in the northwest corner of the hall. Follow the dispatch slip to the staff office.
+The game opens in Simplified Chinese. Click **ENGLISH** at the upper right, then **New game → Story → Begin crossing**. Leave the seed blank for a new run or enter `650` to reproduce the starting conditions in the [English screenshot](images/start-en.jpg). Walk up the center aisle, turn left just before the hanging 04 sign and **hold E** at the desk to read **Last dispatch**. It leads to the staff office.
+
+The game includes lightning and light pulses. In Settings you can reduce flashes and camera movement, enlarge captions, adjust sensitivity and volume, or hide the direction marker. Headphones help locate sounds.
 
 | Difficulty | Departure countdown | What changes |
 | --- | --- | --- |
@@ -16,7 +18,7 @@ For English, click **ENGLISH** at the upper right. Pick **New game**, choose the
 | Survival | 15 min | Default pressure and resources |
 | Nightmare | 12 min | Faster pursuit and heavier damage |
 
-The 10–15 minute experience depends on exploration, navigation and reading. Menus and conversations freeze the clock. A player who already knows the codes and route can finish sooner.
+Menus and conversations freeze the clock. Take your time reading the map and recovered documents.
 
 ## Controls
 

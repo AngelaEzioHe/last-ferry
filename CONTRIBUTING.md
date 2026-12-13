@@ -1,5 +1,7 @@
 # 参与 Last Ferry
 
+[中文首页](README.md) · [English home](README.en.md) · [Contributing in English](#contributing-in-english)
+
 欢迎提交玩法反馈、翻译修正、模型改进和代码。先按 [README](README.md) 启动项目，详细模块说明见 [开发指南](docs/DEVELOPMENT.md)。
 
 ## 报告问题
@@ -14,3 +16,11 @@
 4. 提交 Pull Request，说明改动原因、测试结果和未验证部分。画面变化请附同机位对比。不要提交个人存档、依赖目录、构建产物或临时测试报告。
 
 提交前请确认自己有权以本仓库的 [MIT 许可](LICENSE) 分享这些贡献。引入第三方资源前请说明来源和许可要求。
+
+## Contributing in English
+
+For bug reports, include the version, browser, OS, graphics preset, difficulty, seed, location, steps and expected and actual behavior. Flag ending spoilers and redact personal details from screenshots and logs.
+
+For a pull request, work on a branch in your fork. Keep the change focused, check both languages and preserve model node names. Include updated GLBs and the manifest when changing models. Follow the [build and test guide](docs/DEVELOPMENT.md) and describe what you tested and what remains unverified. Compare visual changes from the same camera. Leave out saves, dependencies, build output and temporary reports.
+
+Make sure you can share the work under the [MIT License](LICENSE). Identify the source and license of any proposed third-party assets.
