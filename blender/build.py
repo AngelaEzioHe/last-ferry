@@ -525,7 +525,7 @@ module("equipment.py")
 import json
 
 (out / "manifest.json").write_text(
-    json.dumps(sorted(c.name for c in bpy.data.collections if len(c.objects)), indent=2)
+    json.dumps(sorted(["FirstPerson"] + [c.name for c in bpy.data.collections if len(c.objects)]), indent=2)
 )
 
 bpy.ops.wm.save_as_mainfile(filepath=str(root / "blender" / "Harbor.blend"), compress=True)

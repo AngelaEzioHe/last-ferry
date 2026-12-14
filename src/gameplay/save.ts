@@ -6,6 +6,7 @@ export const defaults = {
   sensitivity: 95,
   preset: 2,
   calm: false,
+  arms: true,
   reduce: false,
   assist: true,
   large: false,

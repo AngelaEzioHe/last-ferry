@@ -279,6 +279,7 @@ export class UI {
         option('volume', '音量|Volume') +
         option('sensitivity', '视角灵敏度|Look sensitivity') +
         option('calm', '减少镜头晃动|Reduce motion') +
+        option('arms', '显示第一人称手臂|Show first-person arms') +
         option('reduce', '减弱闪电|Reduce flashes') +
         option('assist', '目标指引|Wayfinding') +
         option('large', '大号字幕|Large captions')

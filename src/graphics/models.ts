@@ -19,6 +19,10 @@ export async function loadModels(progress = (n: number) => {}) {
     }),
   )
 }
+// The two skins share one animated skeleton, used only by the player.
+export function playerRig() {
+  return models.FirstPerson
+}
 const cube = new T.BoxGeometry()
 const yAxis = new T.Vector3(0, 1, 0)
 const v = (p: Point) => new T.Vector3(...p)

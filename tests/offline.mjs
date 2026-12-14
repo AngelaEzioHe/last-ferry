@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { pathToFileURL } from 'node:url'
-import { mkdir } from 'node:fs/promises'
+import { mkdir, readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { strict as assert } from 'node:assert'
 await mkdir('tests/results', { recursive: true })
@@ -28,6 +28,13 @@ try {
   })
   await page.goto(pathToFileURL(resolve('dist/Last-Ferry.html')).href)
   await page.waitForSelector('#start:enabled', { timeout: 12000 })
+  const player = await readFile('public/models/FirstPerson.glb', 'base64')
+  assert(
+    await page.evaluate(
+      (data) => window.harborAssets.FirstPerson === 'data:model/gltf-binary;base64,' + data,
+      player,
+    ),
+  )
   await page.waitForTimeout(850)
   await page.screenshot({ path: 'tests/results/offline.png' })
   await page.click('#start')

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { FirstPerson } from '../graphics/firstPerson'
 import { Engine } from '../graphics/render'
 import { World } from '../world/world'
 import { harbor } from '../world/harbor'
@@ -18,6 +19,7 @@ export class Game {
   settings: Settings = { ...defaults, ...read<Settings>('prefs') }
   sound = new Sound()
   keys = new Set<string>()
+  arms: FirstPerson
   world: World
   ui: UI
   workers: Worker[]
@@ -71,6 +73,7 @@ export class Game {
     this.world = new World(e)
     this.workers = population(e)
     this.weatherFX = storm(e)
+    this.arms = new FirstPerson(e)
     this.s = createRun(1, 1)
     this.ui = new UI(this)
     this.inputs()
@@ -88,6 +91,7 @@ export class Game {
     store('prefs', this.settings)
   }
   release() {
+    this.arms.reset()
     this.keys.clear()
     this.dragging = false
     this.held = false
@@ -606,6 +610,8 @@ export class Game {
         this.frames = this.sample = 0
       }
     }
+    this.arms.update(this, dt)
     this.e.render(this.time)
+    this.arms.hide()
   }
 }
