@@ -12,7 +12,8 @@
     "screenshots": "node tests/areas.mjs && node tests/check.mjs",
     "verify": "node tools/verify.mjs",
     "test:seeds": "node tests/crossings.mjs",
-    "preview": "vite preview --host 127.0.0.1"
+    "preview": "vite preview --host 127.0.0.1",
+    "trailer": "node tools/trailer/index.mjs"
   },
   "dependencies": {
     "three": "0.186.1"

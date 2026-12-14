@@ -17,3 +17,5 @@ tests/results/
 __pycache__/
 .vscode/
 .idea/
+
+/trailer-output/
