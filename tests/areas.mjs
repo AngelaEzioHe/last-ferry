@@ -1,4 +1,5 @@
 import { chromium } from 'playwright'
+import areas from '../src/dev/areas.json' with { type: 'json' }
 import { mkdir } from 'node:fs/promises'
 await mkdir('screenshots', { recursive: true })
 const browser = await chromium.launch({
@@ -19,12 +20,7 @@ try {
     game.workers.forEach((w) => (w.body.visible = w.shadow.visible = false))
   })
   for (const [name, x, y, z, yaw, pitch] of [
-    ['01-Terminal', 0, 1.64, 70, 0, 0.04],
-    ['02-Waterfront', 46, 1.6, 66, -0.14, 0.11],
-    ['03-Industry', -54, 1.63, 19, 0.19, 0.11],
-    ['04-Medical', 4.1, 1.66, 22, 0.28, 0.052],
-    ['05-Docks', 3, 1.64, -49, 0.16, 0.158],
-    ['06-Lighthouse', 75.25, 1.62, 10, 0.068, 0.33],
+    ...Object.entries(areas).map(([name, pose]) => [name, ...pose]),
     ['07-Ferry', 132, 1.65, 13, 0, 0.028],
     ['08-Tunnel', 132, 1.63, 58, 0, 0],
     ['09-Rooftop', -40, 5.61, 43, 0, 0],

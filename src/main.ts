@@ -11,11 +11,12 @@ async function main() {
   const e = new Engine()
   await loadModels(loading)
   const game = new Game(e)
+  const debug = import.meta.env.DEV ? (await import('./dev/panel')).install(game) : null
   if (import.meta.env.DEV && location.search === '?test')
     Object.assign(window, { game, e, w: game.world, layout, path })
   let previous = performance.now()
   function draw(now: number) {
-    game.frame(Math.min(0.25, Math.max(0, (now - previous) / 1000)))
+    ;(debug ?? game).frame(Math.min(0.25, Math.max(0, (now - previous) / 1000)))
     previous = now
     requestAnimationFrame(draw)
   }

@@ -1,0 +1,257 @@
+#lf-debug,
+#lf-relock {
+  position: fixed;
+  z-index: 20;
+  color: #edf6fa;
+  font:
+    500 13px/1.45 -apple-system,
+    BlinkMacSystemFont,
+    'Helvetica Neue',
+    sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+  border: 1px solid #a6d6df47;
+  border-radius: 10px;
+  box-shadow: 0 8px 32px #02070b59;
+  background: #07141bf5;
+}
+#lf-relock {
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 14px;
+}
+#lf-debug {
+  --accent: #71e3ce;
+  --line: 1px solid #a6d6df32;
+  --muted: #a7bbc6;
+  --mono: 'SFMono-Regular', Menlo, Consolas, monospace;
+  right: 2vw;
+  top: calc(5vh + 54px);
+  width: min(308px, 96vw);
+  max-height: calc(95vh - 70px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #54727c transparent;
+  font-variant-numeric: tabular-nums;
+  color-scheme: dark;
+}
+#lf-debug[data-mode='frozen'] {
+  --accent: #ffc25a;
+  top: 50%;
+  transform: translateY(-50%);
+  width: min(340px, 96vw);
+  max-height: 96vh;
+}
+#lf-debug :is(button, summary, label) {
+  cursor: pointer;
+  text-transform: none;
+  font: inherit;
+  letter-spacing: 0;
+}
+#lf-debug :is(button, summary, input, textarea):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+#lf-debug button {
+  justify-content: center;
+  min-height: 30px;
+  padding: 0 8px;
+  border-radius: 5px;
+  background: #b0d4e514;
+  border: 1px solid #b0d4e51c;
+}
+#lf-debug button:is(:hover, [aria-pressed='true']) {
+  color: var(--accent);
+  border-color: currentColor;
+}
+#lf-debug :is(header, summary, .row, .numbers) {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+#lf-debug header {
+  padding: 10px 12px 10px 16px;
+  background: #c0e6f409;
+}
+#lf-debug strong {
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-right: auto;
+  letter-spacing: 0.04em;
+  font-size: 15px;
+}
+#lf-debug strong::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+#lf-debug[data-mode='frozen'] strong::before {
+  border-radius: 0;
+  width: 9px;
+  height: 12px;
+  background: linear-gradient(to right, currentColor 34%, transparent 34% 66%, currentColor 66%);
+}
+#lf-debug kbd {
+  color: inherit;
+  font: 11px var(--mono);
+  padding: 3px 5px;
+  border: 1px solid #98b3be47;
+  border-radius: 4px;
+}
+#lf-debug header button {
+  background: transparent;
+  color: var(--muted);
+  border: none;
+  width: 22px;
+  min-height: 24px;
+  font-size: 20px;
+}
+#lf-debug .numbers {
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-top: var(--line);
+}
+#lf-debug small {
+  font: 11px var(--mono);
+  color: var(--muted);
+}
+#lf-debug b {
+  display: block;
+  font: 600 25px/32px var(--mono);
+}
+#lf-debug svg {
+  width: 100px;
+  height: 32px;
+  display: block;
+}
+#lf-debug :is(b, svg, output) {
+  color: var(--accent);
+}
+#lf-debug :is(details, footer) {
+  padding: 0 16px;
+  border-top: var(--line);
+}
+#lf-debug summary {
+  font-weight: 600;
+  padding: 10px 0;
+}
+#lf-debug summary::-webkit-details-marker {
+  display: none;
+}
+#lf-debug summary::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border: solid var(--muted);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(-45deg);
+  margin-right: 3px;
+}
+#lf-debug details[open] summary::before {
+  transform: rotate(45deg) translateY(-2px);
+}
+#lf-debug summary span,
+#lf-debug p {
+  color: var(--muted);
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 400;
+}
+#lf-debug dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  row-gap: 5px;
+  margin: 0 0 13px;
+  font-size: 12px;
+}
+#lf-debug dt {
+  color: var(--muted);
+}
+#lf-debug dd {
+  text-align: right;
+  font-family: var(--mono);
+  margin: 0;
+  white-space: pre;
+}
+#lf-debug .places {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+#lf-debug .places button:last-child {
+  grid-column: span 3;
+}
+#lf-debug .row {
+  margin: 8px 0;
+}
+#lf-debug .row > * {
+  flex: 1;
+}
+#lf-debug label {
+  justify-content: flex-start;
+  border: 0;
+  gap: 6px;
+}
+#lf-debug input {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--accent);
+}
+#lf-debug input[type='checkbox'] {
+  width: 14px;
+  height: 14px;
+}
+#lf-debug .adjust {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 34px 1fr 32px 50px;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+#lf-debug .adjust button {
+  font-size: 12px;
+  min-height: 25px;
+  color: var(--muted);
+}
+#lf-debug output {
+  font: 12px var(--mono);
+}
+#lf-debug details[open] {
+  padding-bottom: 4px;
+}
+#lf-debug p {
+  margin-bottom: 7px;
+}
+#lf-debug footer {
+  padding-block: 4px 12px;
+}
+#lf-debug textarea {
+  display: block;
+  margin: 8px 0;
+  width: 100%;
+  height: 110px;
+  user-select: text;
+  font: 12px var(--mono);
+}
+#lf-debug [data-mode] {
+  width: 100%;
+  background: var(--accent);
+  color: #07141b;
+  min-height: 36px;
+  justify-content: space-between;
+  padding: 0 12px;
+  font-weight: 700;
+}
+#lf-debug [data-mode] kbd {
+  border-color: #07141b55;
+}
+#lf-debug [data-mode]:hover {
+  color: #07141b;
+  filter: brightness(1.1);
+}

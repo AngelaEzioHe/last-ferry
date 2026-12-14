@@ -8,6 +8,7 @@
     "build": "npm run verify && tsc --noEmit && vite build --base=./ && node tools/standalone.mjs",
     "assets": "node tools/blender.mjs && npm run verify",
     "test": "node tests/play.mjs",
+    "test:debug": "node tests/debug.mjs",
     "test:offline": "node tests/offline.mjs",
     "screenshots": "node tests/areas.mjs && node tests/check.mjs",
     "verify": "node tools/verify.mjs",
