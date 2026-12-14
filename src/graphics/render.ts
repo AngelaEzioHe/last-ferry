@@ -49,7 +49,7 @@ function noiseMap() {
   tex.needsUpdate = true
   return tex
 }
-const common = /*glsl*/ `
+export const common = /*glsl*/ `
 uniform sampler2D grain,ao;
 uniform float time, flash, pulse, torch, quality;
 uniform vec3 eye, look;

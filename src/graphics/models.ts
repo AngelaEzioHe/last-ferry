@@ -19,6 +19,11 @@ export async function loadModels(progress = (n: number) => {}) {
     }),
   )
 }
+export function modelRoot(name: string) {
+  const root = models[name].getObjectByName(name)!
+  root.updateMatrixWorld()
+  return root
+}
 // The two skins share one animated skeleton, used only by the player.
 export function playerRig() {
   return models.FirstPerson

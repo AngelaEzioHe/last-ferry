@@ -66,6 +66,7 @@ type Lamp = {
   power: string
   s: T.Sprite
   intensity: number
+  visibleRange: number
 }
 export class World {
   group = new T.Group()
@@ -173,7 +174,10 @@ export class World {
         .scale(new T.Vector3(scale, scale, scale))
         .setPosition(x, y, z),
     )
-    if (sizes[name] && collide) {
+    if (collide) this.footprint(name, x, z, a, scale, id)
+  }
+  footprint(name: string, x: number, z: number, a: number, scale = 1, id = '') {
+    if (sizes[name]) {
       const [w, h] = sizes[name]
       solid(x, z, w * scale, h * scale, a, id)
       this.shade(x, z, w * scale, h * scale, a)
@@ -233,9 +237,18 @@ export class World {
     this.group.add(m)
     return m
   }
-  lamp(x: number, y: number, z: number, c = 0xffb35d, radius = 14, power = '', intensity = 2.52) {
+  lamp(
+    x: number,
+    y: number,
+    z: number,
+    c = 0xffb35d,
+    radius = 14,
+    power = '',
+    intensity = 2.52,
+    visibleRange = 78,
+  ) {
     const s = this.flare(x, y, z, c, Math.min(radius * 0.54, 8), 0.73)
-    this.lights.push({ x, y, z, c, radius, power, s, intensity })
+    this.lights.push({ x, y, z, c, radius, power, s, intensity, visibleRange })
     return s
   }
   site(id: string, kind: Kind, name: string, x: number, z: number, y = 1.28, radius = 2.58): Site {
@@ -359,7 +372,9 @@ export class World {
     const nearest = this.lights
       .filter((l) => {
         l.s.visible =
-          zone(l) === zone(p) && distance(l, p) < 78 && (!l.power || (flags.includes(l.power) && !blackout))
+          zone(l) === zone(p) &&
+          distance(l, p) < l.visibleRange &&
+          (!l.power || (flags.includes(l.power) && !blackout))
         if (l.c === 0xff4017) l.s.material.opacity = 0.53 + 0.4 * Math.sin(t * 5 + l.z)
         return l.s.visible
       })

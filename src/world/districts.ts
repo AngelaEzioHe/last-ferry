@@ -1,3 +1,4 @@
+import { tideMart } from './tideMart'
 import { World, iron, rust, red, teal, steel, gold, white } from './world'
 import { rooms, sites, solid } from './layout'
 import { rig, Batch } from '../graphics/models'
@@ -105,33 +106,19 @@ function terminal(w: World) {
   w.sign('最后一班   02:15    LAST CALL', 0, 3.82, 73.71, 12, 0.93, pi)
 }
 function street(w: World) {
-  for (const [x, z, color] of [
-    [46, 48, teal],
-    [70, 37, rust],
-  ] as const) {
-    w.room(x, z, 16, 14, 4.64, color)
-    w.prop('ShopFront', x, z + 7.35)
-    w.sign(
-      x === 46 ? '潮 汐    /    TIDE MART' : '海 岸 药 房   /   PHARMACY',
-      x,
-      4.43,
-      z + 7.59,
-      9.63,
-      0.997,
-      0,
-      '#feead2',
-      x === 46 ? '#992518' : '#18544a',
-    )
-    w.lamp(x, 3.25, z + 8.3, x === 46 ? alert : blue, 10)
-    for (const s of [-1, 1]) {
-      w.prop('Gondola', x + 3.54 * s, z, half)
-      w.prop('Cooler', x + s * 6.96, z - 2.34, -s * half)
-      w.prop('Vent', x + s * 4.06, z - 1, 0, '', 4.78, false)
-    }
-    w.cache('ice' + x, x - 3.8, z - 5, 'Cooler')
-    w.cache('drugs' + x, x + 6.03, z + 3)
-    w.prop('Counter', x + 3.2, z + 4)
+  tideMart(w)
+  w.room(70, 37, 16, 14, 4.64, rust)
+  w.prop('ShopFront', 70, 44.35)
+  w.sign('海 岸 药 房   /   PHARMACY', 70, 4.43, 44.59, 9.63, 0.997, 0, '#feead2', '#18544a')
+  w.lamp(70, 3.25, 45.3, blue, 10)
+  for (const s of [-1, 1]) {
+    w.prop('Gondola', 70 + 3.54 * s, 37, half)
+    w.prop('Cooler', 70 + s * 6.96, 34.66, -s * half)
+    w.prop('Vent', 70 + s * 4.06, 36, 0, '', 4.78, false)
   }
+  w.cache('ice70', 66.2, 32, 'Cooler')
+  w.cache('drugs70', 76.03, 40)
+  w.prop('Counter', 73.2, 41)
   w.prop('Cabinet', 49, 43, 0, '', 0, true, 1, 'belt')
   w.site('belt', 'part', '冷柜传动带|Refrigerator belt', 49, 43)
   w.prop('Relay', 69, 32, 0, '', 0, true, 1, 'parcel')

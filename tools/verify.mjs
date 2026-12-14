@@ -10,6 +10,40 @@ assert.deepEqual(
 )
 const rigs = ['Deckhand', 'Rigger', 'Bloom', 'Listener', 'Refugee', 'Sprinter']
 assert(names.includes('FirstPerson'))
+assert(names.includes('TideMart'))
+function verifyMarket(doc) {
+  const root = doc.nodes.find((o) => o.name === 'TideMart')
+  assert(root?.children?.length && !root.translation && !root.rotation && !root.scale)
+  const parts = root.children.map((i) => doc.nodes[i])
+  for (const name of [
+    'Shell_Fascia',
+    'Fit_Gondola',
+    'Pane_Windows',
+    'Prop_Register',
+    'Prop_Basket',
+    'Fit_BeltStand',
+  ])
+    assert(
+      parts.some((o) => o.name === name),
+      'Missing shop part ' + name,
+    )
+  const stock = new Map()
+  for (const part of parts) {
+    const mesh = doc.meshes[part.mesh]
+    assert(mesh && !part.children, 'Use one mesh per assembly')
+    if (part.name.startsWith('Stock_')) {
+      const key = part.name.split('.')[0]
+      if (stock.has(key)) assert.equal(stock.get(key), part.mesh, 'Link copies of ' + key)
+      stock.set(key, part.mesh)
+    }
+  }
+  for (const { primitives } of doc.meshes)
+    for (const { attributes, material } of primitives) {
+      assert('NORMAL' in attributes)
+      if (/^L?Ink/.test(doc.materials[material].name)) assert('TEXCOORD_0' in attributes)
+    }
+  assert.equal(stock.size, 9)
+}
 function verifyPlayer(doc) {
   const joints = new Set(doc.skins[0].joints)
   function child(name, parent) {
@@ -48,6 +82,7 @@ for (const name of names) {
   const doc = JSON.parse(buf.toString('utf8', 20, 20 + buf.readUInt32LE(12)))
   assert(doc.meshes.length)
   if (name === 'FirstPerson') verifyPlayer(doc)
+  if (name === 'TideMart') verifyMarket(doc)
   if (rigs.includes(name)) {
     for (const pivot of [
       'Head',

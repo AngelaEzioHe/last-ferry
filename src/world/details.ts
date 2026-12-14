@@ -114,9 +114,11 @@ export function details(w: World) {
     [127.61, 1.83, -6.83, 0],
     [138.66, 1.6, 15.78, Math.PI],
   ]) {
+    const angle = r() * 0.25 - 0.13
+    if (z === 55.19) continue // Tide Mart supplies its own window prints. Preserve the wear sequence.
     const poster = new T.Mesh(sheet, mat)
     poster.position.set(x, y, z)
-    poster.rotation.set(0, yaw, r() * 0.25 - 0.13)
+    poster.rotation.set(0, yaw, angle)
     w.group.add(poster)
     for (const s of [-1, 1]) w.box(x, y + 0.542 * s, z + 0.005 * Math.cos(yaw), 0.37, 0.077, 0.018, '998c69')
   }

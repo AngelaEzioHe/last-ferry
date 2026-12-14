@@ -35,6 +35,13 @@ try {
       player,
     ),
   )
+  const shop = await readFile('public/models/TideMart.glb', 'base64')
+  assert(
+    await page.evaluate(
+      (data) => window.harborAssets.TideMart === 'data:model/gltf-binary;base64,' + data,
+      shop,
+    ),
+  )
   await page.waitForTimeout(850)
   await page.screenshot({ path: 'tests/results/offline.png' })
   await page.click('#start')
