@@ -18,6 +18,12 @@ npm run build
 
 The build checks model files, colors and joints, type-checks TypeScript, builds the Vite site and inlines a standalone copy. For the web edition, [the Pages workflow](../.github/workflows/build.yml) stages `index.html`, `assets/`, `models/` and `LICENSE.txt` from `dist/`. For offline play, share **dist/Last-Ferry.html** alone. Vite reports a large JavaScript chunk because the standalone packager uses a single bundle. The development test hook is excluded from production.
 
+### Development overlay
+
+During play, press F3 or Backquote for live frame statistics. Shift with either key toggles a frozen free camera. Drag to look, use WASD to fly, Q/E to descend or ascend and the wheel to change speed. Press F3 to close. Alt+C copies a report and Alt+H collapses the panel. See the [Chinese walkthrough](DEBUG.md). The overlay only loads on the development server. It does not require the test hook.
+
+After building, keep the development server running and run `npm run test:debug` to test controls, frozen state, rendering totals and isolation in both production editions. Local evidence goes to `tests/results/f3/`.
+
 ### Blender workshop
 
 [Harbor.blend](../blender/Harbor.blend) is an editable model library with 73 collections and 147 mesh datablocks. The town is assembled in TypeScript. The library contains 55 environment and prop exports, 12 handheld items and six articulated characters. The five infected share a joint scheme with distinct clothing, proportions, movement and behavior. Select a collection in the Outliner and frame it to inspect the smaller models.
@@ -28,6 +34,22 @@ The build checks model files, colors and joints, type-checks TypeScript, builds 
 - [districts.py](../blender/districts.py) generates the town kit. [equipment.py](../blender/equipment.py) creates the inspection models. [humans.py](../blender/humans.py) and [costumes.py](../blender/costumes.py) produce local joint hierarchies, faces and clothing.
 - Preserve model and joint names. Export individual assets with the root at the origin, Y up and fronts toward positive Z. The Python helpers convert from game coordinates. Material names end in six hexadecimal color digits. L marks emission and P marks repaintable surfaces.
 - [manifest.json](../public/models/manifest.json) lists every exported model. The game adds procedural surface wear, wetness and lighting at runtime.
+
+### First-person arms
+
+The 74th asset, [FirstPerson.glb](../public/models/FirstPerson.glb), has its own [Blender project](../blender/FirstPerson.blend). The harbor generator leaves this pair alone. To generate a separate candidate from [first_person.py](../blender/first_person.py), run the following in the repository root with Blender on PATH.
+
+```sh
+blender -b --factory-startup --python-exit-code 1 -P blender/first_person.py -- tests/results/arms-workshop
+```
+
+Back up edits before copying the reviewed blend and GLB into `blender/` and `public/models/`. Keep the grip at the origin and the barrel pointing down camera-space −Z. Each arm needs its own skinned mesh, contact colors and named material slots. [The material](../src/graphics/gloveMaterial.ts) combines the slots into one draw per visible hand. [The pose controller](../src/graphics/firstPerson.ts) reads movement, light level and interaction progress. It estimates reach from the target footprint and shoulder position. Fingers do not use per-triangle collision.
+
+With the development server running, use `node tests/first-person.mjs` for the bilingual setting, draw isolation, beam direction, movement, interaction, cancellation and resets. Screenshots go to `tests/results/first-person/`.
+
+### Tide Mart
+
+[TideMart.blend](../blender/TideMart.blend) is a separate editable shop assembly. The [generator](../blender/tide_mart.py) takes a destination directory and writes the blend and one linked-mesh GLB. The harbor generator keeps the manifest entry and leaves the pair in place. See the [environment art guide and budgets](TIDE-MART.md) for print UVs, material prefixes, collision and performance checks. Run `node tests/tide-mart.mjs after` after building with the development server running. To record a continuous walk and pickup, run `node tests/tide-walk.mjs` with ffmpeg installed.
 
 ### Code map
 

@@ -56,7 +56,7 @@
 
 ## Run from source
 
-Use **Node.js 24** and a desktop browser with WebGL 2. The repository includes all 73 GLB models. You can play and develop without installing Blender.
+Use **Node.js 24** and a desktop browser with WebGL 2. The repository includes all 75 GLB models. You can play and develop without installing Blender.
 
 ```sh
 git clone https://github.com/AngelaEzioHe/last-ferry.git
@@ -98,8 +98,8 @@ Open [http://127.0.0.1:5173/](http://127.0.0.1:5173/). If you downloaded the sou
 **On the roadmap** (unreleased)
 
 1. Add a debug panel with fixed cameras to reproduce rendering issues.
-2. Show the flashlight in the player’s hand and animate switching modes and reaching for objects.
-3. Use details on the shelves and counter at Tide Mart to tell the story of the evacuation.
+2. First-person arms and a handheld flashlight are in the local build. Press F to switch modes. Look at a nearby item and hold E to reach, then release to withdraw. Disable **Show first-person arms** in Settings to hide them.
+3. The local build includes the [Tide Mart scene](docs/TIDE-MART.md). Follow the wet tracks past a dropped basket and an abandoned checkout to the lit spare parts cabinet.
 
 ## Contributing and license
 

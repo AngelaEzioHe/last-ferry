@@ -6,11 +6,11 @@
 
 [Play online](https://angelaeziohe.github.io/last-ferry/) · [Download Last-Ferry.html](https://github.com/AngelaEzioHe/last-ferry/releases/latest/download/Last-Ferry.html) · [All releases](https://github.com/AngelaEzioHe/last-ferry/releases)
 
-Use a desktop browser with WebGL 2, a keyboard and a mouse. To play offline, double-click **Last-Ferry.html** to open it in Chrome. This single file contains the game, all 73 models, styles, shaders and sound generators. The source ZIP requires a [local build or dev server](DEVELOPMENT.md).
+Use a desktop browser with WebGL 2, a keyboard and a mouse. To play offline, double-click **Last-Ferry.html** to open it in Chrome. The local build embeds all 75 models, styles, shaders and sound generators. Published releases may include fewer models. The source ZIP requires a [local build or dev server](DEVELOPMENT.md).
 
 The game opens in Simplified Chinese. Click **ENGLISH** at the upper right, then **New game → Story → Begin crossing**. Leave the seed blank for a new run or enter `650` to reproduce the starting conditions in the [English screenshot](images/start-en.jpg). Walk up the center aisle, turn left just before the hanging 04 sign and **hold E** at the desk to read **Last dispatch**. It leads to the staff office.
 
-The game includes lightning and light pulses. In Settings you can reduce flashes and camera movement, enlarge captions, adjust sensitivity and volume, or hide the direction marker. Headphones help locate sounds.
+The game includes lightning and light pulses. In Settings you can reduce flashes and camera movement, enlarge captions, adjust sensitivity and volume, or hide the direction marker. Turn off **Show first-person arms** to hide the hands and flashlight. **Reduce motion** removes breathing and step sway. Headphones help locate sounds.
 
 | Difficulty | Departure countdown | What changes |
 | --- | --- | --- |
