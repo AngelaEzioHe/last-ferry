@@ -1,0 +1,330 @@
+import assert from 'node:assert/strict'
+import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises'
+import { cpus, platform, release } from 'node:os'
+import { chromium } from 'playwright'
+import { preview } from 'vite'
+import areas from '../src/dev/areas.json' with { type: 'json' }
+
+const stage = process.argv[2] ?? 'after'
+assert(/^[\w-]+$/.test(stage))
+const out = 'tests/results/06A-' + stage + '/'
+await mkdir('tests/results', { recursive: true })
+await mkdir(out, { recursive: stage !== 'before' })
+const save = (name, value) => writeFile(out + name + '.json', JSON.stringify(value, null, 2))
+const sizes = { web: 0, glb: 0, count: 0, offline: (await stat('dist/Last-Ferry.html')).size }
+for (const file of await readdir('dist', { recursive: true })) {
+  const f = await stat('dist/' + file)
+  if (!f.isFile() || file === 'Last-Ferry.html') continue
+  sizes.web += f.size
+  if (file.endsWith('.glb')) {
+    sizes.glb += f.size
+    sizes.count++
+  }
+}
+const browser = await chromium.launch({
+  channel: 'chrome',
+  args: ['--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'],
+})
+const viewport = { width: 1360, height: 800 }
+const errors = []
+function monitor(page) {
+  page.on('pageerror', (err) => errors.push(err.message))
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text())
+  })
+}
+try {
+  const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
+  const cold = await browser.newPage({ viewport })
+  monitor(cold)
+  try {
+    await cold.goto(server.resolvedUrls.local[0] + '?test')
+    await cold.waitForSelector('#start')
+    sizes.cold = await cold.evaluate(() => {
+      if (window.game || window.layout) throw Error('production test API')
+      const entries = [
+        ...performance.getEntriesByType('navigation'),
+        ...performance.getEntriesByType('resource'),
+      ]
+      return {
+        menuObservedMs: performance.now(),
+        requests: entries.length,
+        transferBytes: entries.reduce((a, b) => a + b.transferSize, 0),
+      }
+    })
+  } finally {
+    await cold.close()
+    await server.close()
+  }
+  const page = await browser.newPage({ viewport })
+  monitor(page)
+  await page.addInitScript(() => {
+    const raf = window.requestAnimationFrame.bind(window)
+    window.requestAnimationFrame = (fn) => (window.game && fn.name === 'draw' ? 0 : raf(fn))
+    HTMLCanvasElement.prototype.requestPointerLock = () => Promise.reject()
+  })
+  await page.goto('http://127.0.0.1:5173/?test')
+  await page.waitForFunction(() => window.game)
+  const device = await page.evaluate(() => {
+    game.start(0, 650)
+    Object.assign(game.settings, { adaptive: false, reduce: true, calm: true, preset: 2 })
+    game.apply()
+    e.renderer.info.autoReset = false
+    const gl = e.renderer.getContext(),
+      ext = gl.getExtension('WEBGL_debug_renderer_info')
+    return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : 'unknown'
+  })
+  const metrics = {
+    viewport,
+    device,
+    cpu: cpus()[0].model,
+    system: platform() + ' ' + release(),
+    chrome: browser.version(),
+    sizes,
+    stats: [],
+  }
+  console.log(metrics)
+  await save('metrics', metrics)
+  const navigation = await page.evaluate(() => {
+    const { sites, obstacles, blocked, clear } = layout
+    const routes = []
+    for (const [id, x, z] of [
+      ['fuse', -56, 22],
+      ['parcel', 70, 47],
+      ['drugs70', 70, 47],
+      ['ice70', 70, 47],
+      ['belt', 46, 58],
+    ]) {
+      const site = sites[id],
+        from = { x, z }
+      const line = path(from, site, 0.41, site.radius - 0.24),
+        p = line.at(-1)
+      if (!p || !clear(p.x, p.z, site.x, site.z, 0.021, id) || !path(p, from, 0.41).length) throw Error(id)
+      routes.push({ site, line })
+    }
+    if (blocked(70, 44) || !blocked(73, 44) || clear(73, 46, 73, 42) || !clear(70, 46, 70, 42))
+      throw Error('pharmacy opening')
+    return { routes, obstacles, order: Object.keys(sites), caches: game.s.caches }
+  })
+  await save('navigation', navigation)
+  if (stage !== 'before')
+    assert.deepEqual(
+      navigation,
+      JSON.parse(await readFile('tests/results/06A-before/navigation.json', 'utf8')),
+    )
+  const poses = {
+    ...areas,
+    '07-Tunnel': [132, 1.64, 60, 0, 0.02],
+    '08-Cabin': [132, 1.64, 12.6, 0, 0.02],
+    'warehouse-far': [-56, 1.64, 12, 0.26, -0.02],
+    'warehouse-mid': [-59.6, 1.64, 1.5, 0.09, -0.12],
+    'warehouse-near': [-58.79, 1.48, -1.62, 0.83, -0.21],
+    'warehouse-base': [-60.68, 1.26, -1.64, -0.39, -0.64],
+    'pharmacy-far': [71, 1.64, 61, 0.07, 0.06],
+    'pharmacy-mid': [69, 1.64, 50, -0.22, 0.03],
+    'pharmacy-near': [71.25, 1.64, 45.65, -0.89, 0.12],
+    'pharmacy-road': [72.25, 1.64, 48.8, 0.58, -0.45],
+    'pharmacy-inside': [74, 1.64, 42.25, 2.65, 0.06],
+  }
+  const shots = {}
+  for (const [name, pose] of Object.entries(poses)) {
+    const sample = /^(warehouse|pharmacy)/.test(name)
+    for (const [preset, torch] of sample
+      ? [
+          [2, 1.55],
+          [2, 0],
+          [0, 1.55],
+          [0, 0],
+        ]
+      : [[2, 0.84]]) {
+      const key = name + '-' + preset + '-' + torch
+      shots[key] = await page.evaluate(
+        ({ pose, preset, torch }) => {
+          game.shot = true
+          document.querySelector('#hud').hidden = true
+          game.settings.preset = preset
+          game.apply()
+          const [x, y, z, yaw, pitch] = pose
+          e.camera.position.set(x, y, z)
+          e.camera.rotation.set(pitch, yaw, 0, 'YXZ')
+          game.time = 2.35
+          game.weather = 0
+          game.rainfall = 1
+          const u = e.uniforms
+          u.torch.value = torch
+          u.shelter.value = +layout.indoors(e.camera.position)
+          u.haze.value = u.shelter.value ? 0.56 : 1
+          const info = e.renderer.info
+          info.reset()
+          game.frame(0)
+          return {
+            pose,
+            preset,
+            torch,
+            time: game.time,
+            weather: game.weather,
+            rain: game.rainfall,
+            haze: u.haze.value,
+            shelter: u.shelter.value,
+            buffer: u.resolution.value.toArray(),
+            calls: info.render.calls,
+            triangles: info.render.triangles,
+            programs: info.programs.length,
+          }
+        },
+        { pose, preset, torch },
+      )
+      await page.screenshot({ path: out + key + '.png' })
+    }
+  }
+  await save('shots', shots)
+  assert.deepEqual(errors, [])
+  if (process.argv[3] !== 'quick')
+    for (const [route, preset] of [
+      ['dock', 0],
+      ['dock', 1],
+      ['dock', 2],
+      ['dock', 3],
+      ['warehouse', 2],
+      ['pharmacy', 2],
+    ]) {
+      const result = await page.evaluate(
+        async ({ route, preset }) => {
+          const dock = route === 'dock'
+          game.shot = false
+          game.start(dock ? 1 : 0, dock ? 468 : 650)
+          document.querySelector('#hud').hidden = false
+          game.settings.preset = preset
+          game.apply()
+          game.s.immune = 90
+          game.time = 2.35
+          if (dock) game.s.pos = { x: 4, z: -45 }
+          else game.s.torch = 1
+          const info = e.renderer.info
+          const render = (i, t, dt) => {
+            const a = (t * Math.PI) / 5
+            if (dock) game.s.yaw = i < 0 ? 0 : Math.sin(i * 0.069) * 0.48
+            else {
+              const warehouse = route === 'warehouse'
+              game.s.pos = warehouse
+                ? { x: -60 + 1.3 * Math.sin(a), z: 1 + 2.5 * Math.cos(a) }
+                : { x: 70 + 3.7 * Math.sin(a), z: 48 + 2.6 * Math.cos(a) }
+              game.s.yaw = Math.sin(a) * (warehouse ? 0.41 : 0.71)
+              game.s.pitch = warehouse ? -0.18 : -0.12
+            }
+            info.reset()
+            game.frame(Math.min(0.25, dt))
+          }
+          const frame = () => new Promise(requestAnimationFrame)
+          for (let i = 0; i < (dock ? 10 : 120); i++) {
+            await frame()
+            render(-1, i / 12, 1 / 60)
+          }
+          const times = []
+          let calls = 0,
+            triangles = 0
+          const start = performance.now()
+          let prev = start
+          while (dock ? times.length < 90 : prev - start < 30000) {
+            await frame()
+            const now = performance.now()
+            render(times.length, (now - start) / 1000, (now - prev) / 1000)
+            calls += info.render.calls
+            triangles += info.render.triangles
+            times.push(now - prev)
+            prev = now
+          }
+          if (game.state !== 'running') throw Error(game.state)
+          const n = times.length
+          return {
+            route,
+            preset,
+            buffer: e.uniforms.resolution.value.toArray(),
+            duration: prev - start,
+            frames: n,
+            fps: (n * 1000) / (prev - start),
+            p95: times.sort((a, b) => a - b)[Math.ceil(n * 0.95) - 1],
+            calls: calls / n,
+            triangles: triangles / n,
+          }
+        },
+        { route, preset },
+      )
+      console.log(result)
+      metrics.stats.push(result)
+      await save('metrics', metrics)
+    }
+  if (stage !== 'before') {
+    const variants = await page.evaluate(() => {
+      for (const name of ['PharmacyGlass', 'PharmacyApron', 'FuseBay']) {
+        const mesh = w.group.getObjectByName(name)
+        if (mesh.layers.mask !== (name === 'FuseBay' ? 5 : 2)) throw Error('render layers: ' + name)
+        if (!mesh.geometry.attributes.uv.array.every(Number.isFinite)) throw Error('UV: ' + name)
+      }
+      return e.renderer.info.programs
+        .map((p) => p.name)
+        .filter((name) => ['WeatheredSolid', 'WetAsphalt', 'Condensation'].includes(name))
+        .sort()
+    })
+    assert.deepEqual(variants, ['Condensation', 'WeatheredSolid', 'WeatheredSolid', 'WetAsphalt'])
+    // Start outside interaction range. Approach with real keys and only pick
+    // up on a sustained hold, keeping normal HUD, collisions, AI and arms.
+    const pickups = []
+    for (const [id, x, z] of [
+      ['fuse', -60, 2.8],
+      ['parcel', 69, 47],
+    ]) {
+      await page.evaluate(
+        ({ x, z }) => {
+          game.shot = false
+          game.start(0, 650)
+          game.settings.preset = 2
+          game.apply()
+          game.s.pos = { x, z }
+          game.s.yaw = 0
+          game.s.pitch = -0.13
+          document.querySelector('#hud').hidden = false
+          if (layout.blocked(x, z)) throw Error('start blocked')
+          game.frame(0)
+        },
+        { x, z },
+      )
+      await page.keyboard.press('f')
+      await page.keyboard.down('w')
+      await page.evaluate(async (id) => {
+        const target = layout.sites[id]
+        for (let i = 0; i < 400 && game.s.pos.z > target.z + 1.86; i++) {
+          await new Promise(requestAnimationFrame)
+          game.frame(1 / 60)
+        }
+        if (game.s.torch !== 2 || game.nearby()?.id !== id) throw Error('approach ' + id)
+      }, id)
+      await page.keyboard.up('w')
+      await page.keyboard.down('e')
+      const advance = (n) =>
+        page.evaluate(async (n) => {
+          for (let i = 0; i < n; i++) {
+            await new Promise(requestAnimationFrame)
+            game.frame(1 / 60)
+          }
+        }, n)
+      await advance(29)
+      assert(await page.evaluate((id) => game.progress > 0.5 && !game.s.flags.includes(id), id))
+      await page.screenshot({ path: out + id + '-hold.png' })
+      await advance(26)
+      await page.keyboard.up('e')
+      pickups.push(
+        await page.evaluate((id) => {
+          if (!game.s.flags.includes(id) || w.indicators.get(id).visible) throw Error('pickup ' + id)
+          return { id, pos: game.s.pos, metres: game.s.stats.metres }
+        }, id),
+      )
+      await page.screenshot({ path: out + id + '-taken.png' })
+    }
+    await save('checks', { variants, pickups })
+    console.log({ variants, pickups })
+  }
+  assert.deepEqual(errors, [])
+} finally {
+  await browser.close()
+}

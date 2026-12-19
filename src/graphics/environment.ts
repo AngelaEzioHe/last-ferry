@@ -5,7 +5,7 @@ import { common, canvasTexture, type Engine } from './render'
 // Diffuse reflectance lives in tint.rgb. UV, metalness, roughness, wear and
 // printed coverage survive consolidation, without creating one draw per slot.
 type Atlas = { texture: T.Texture; cells: Map<string, T.Vector4> }
-const finishes: Record<string, [number, number, number]> = {
+export const finishes = {
   Metal: [0.85, 0.28, 0.55],
   Resin: [0, 0.46, 0.15],
   Paper: [0, 0.91, 0.23],
@@ -15,9 +15,13 @@ const finishes: Record<string, [number, number, number]> = {
   Ink: [0, 0.64, 0.21],
   L: [0, 0.32, 0.12],
   Glass: [0.05, 0.12, 0.1],
-}
+  Concrete: [0, 0.79, 0.87],
+  Asphalt: [0, 0.88, 0.94],
+  Wood: [0, 0.68, 0.58],
+  Plaster: [0, 0.93, 0.73],
+} satisfies Record<string, [number, number, number]>
 
-const vertex = /*glsl*/ `
+export const environmentVertex = /*glsl*/ `
 attribute vec4 tint, finish;
 varying vec3 p,N;
 varying vec4 paint, surface;
@@ -121,7 +125,7 @@ export function environment(e: Engine, name: string, atlas: Atlas, fittings: Fit
     return new T.ShaderMaterial({
       defines: { COUNT: fittings.length, ...(glass ? { GLAZING: 1 } : {}) },
       uniforms,
-      vertexShader: vertex,
+      vertexShader: environmentVertex,
       fragmentShader: common + material + localLighting + finishShader,
       side: T.DoubleSide,
       transparent: glass,
@@ -144,7 +148,8 @@ export function environment(e: Engine, name: string, atlas: Atlas, fittings: Fit
       const printed = key !== prefix
       const rect = printed ? atlas.cells.get(key) : null
       if (printed && !rect) throw Error('Missing print ' + key)
-      const finish = finishes[code.startsWith('L') ? 'L' : printed ? 'Ink' : prefix]
+      const finish =
+        finishes[(code.startsWith('L') ? 'L' : printed ? 'Ink' : prefix) as keyof typeof finishes]
       if (!finish) throw Error('Missing finish ' + prefix)
       batch.add(o.geometry, transform, code)
       const g = batch.pieces.at(-1)!
@@ -202,11 +207,12 @@ export function decals(
   w: number,
   h: number,
   paint: (ctx: CanvasRenderingContext2D) => void,
+  size = 1024,
 ) {
-  const map = canvasTexture(1024, 1024, (c) => {
+  const map = canvasTexture(size, size, (c) => {
     c.fillStyle = 'white'
-    c.fillRect(0, 0, 1024, 1024)
-    c.scale(1024 / w, 1024 / h)
+    c.fillRect(0, 0, size, size)
+    c.scale(size / w, size / h)
     c.translate(-x, -z)
     paint(c)
   })

@@ -1,3 +1,4 @@
+import { pharmacyFront, switchboard, districtMaterials, type DistrictMaterials } from './surfaces'
 import { tideMart } from './tideMart'
 import { World, iron, rust, red, teal, steel, gold, white } from './world'
 import { rooms, sites, solid } from './layout'
@@ -105,10 +106,10 @@ function terminal(w: World) {
   }
   w.sign('最后一班   02:15    LAST CALL', 0, 3.82, 73.71, 12, 0.93, pi)
 }
-function street(w: World) {
+function street(w: World, materials: DistrictMaterials) {
   tideMart(w)
-  w.room(70, 37, 16, 14, 4.64, rust)
-  w.prop('ShopFront', 70, 44.35)
+  w.room(70, 37, 16, 14, 4.64, rust, false, 2.72)
+  pharmacyFront(w, materials)
   w.sign('海 岸 药 房   /   PHARMACY', 70, 4.43, 44.59, 9.63, 0.997, 0, '#feead2', '#18544a')
   w.lamp(70, 3.25, 45.3, blue, 10)
   for (const s of [-1, 1]) {
@@ -170,7 +171,7 @@ function street(w: World) {
   w.note('memo', '扣留清单|Confiscation list', -68, 57)
   w.cache('vaultKit', -60, 51, 'Crate')
 }
-function industrial(w: World) {
+function industrial(w: World, materials: DistrictMaterials) {
   w.room(-56, 8, 30, 26, 8.1, '425657', true)
   for (const x of [-63.5, -48.5]) for (const z of [-4.68, 8, 20.57]) w.prop('WarehouseBay', x, z, 0, rust)
   w.sign('09   维修仓库   MAINTENANCE', -56, 6.2, 21.29, 18, 1.49)
@@ -182,7 +183,7 @@ function industrial(w: World) {
     }
   w.prop('Forklift', -59, 11, -0.92)
   w.lamp(-59, 3.71, 11, amber, 11)
-  w.prop('Switchboard', -60, -3, 0, '', 0, true, 1, 'fuse')
+  switchboard(w, materials)
   w.site('fuse', 'part', '陶瓷熔断器|Ceramic fuse', -60, -3, 1.66)
   w.note('orders', '夜班交接簿|Night shift book', -51, 17)
   w.cache('supply', -69, 16, 'Locker')
@@ -489,8 +490,9 @@ function vessel(w: World) {
 }
 export function buildTown(w: World) {
   terminal(w)
-  street(w)
-  industrial(w)
+  const materials = districtMaterials(w)
+  street(w, materials)
+  industrial(w, materials)
   clinic(w)
   harbor(w)
   cliff(w)

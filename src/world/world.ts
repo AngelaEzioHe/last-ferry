@@ -129,7 +129,7 @@ export class World {
     }
     for (const child of this.group.children) {
       if (!(child instanceof T.Mesh)) continue
-      if (child.geometry.attributes.tint) child.layers.enable(2)
+      if (child.geometry.attributes.tint && child.layers.isEnabled(0)) child.layers.enable(2)
     }
   }
   cell(x: number, z: number) {
@@ -299,7 +299,16 @@ export class World {
     const p = this.site(id, 'passage', name, x, z)
     p.to = { x: X, z: Z }
   }
-  room(x: number, z: number, w: number, d: number, h: number, c: string, openBack = false) {
+  room(
+    x: number,
+    z: number,
+    w: number,
+    d: number,
+    h: number,
+    c: string,
+    openBack = false,
+    frontWindowWidth = 0,
+  ) {
     rooms.push({ x, z, w, h: d })
     this.box(x, 0.046, z, w, 0.088, d, '525b5f')
     this.box(x, h, z, w, 0.22, d, iron)
@@ -307,7 +316,14 @@ export class World {
       this.wall(x + (s * w) / 2, z, 0.32, d, h, c)
       for (const t of [-1, 1]) {
         if (t < 0 && !openBack) continue
-        this.wall(x + s * (w / 4 + 0.99), z + (t * d) / 2, w / 2 - 1.98, 0.32, h, c)
+        const center = x + s * (w / 4 + 0.99),
+          width = w / 2 - 1.98,
+          face = z + (t * d) / 2
+        if (t > 0 && frontWindowWidth) {
+          // Glazing replaces only the visible wall. AI and interaction rays still stop here.
+          solid(center, face, width, 0.32)
+          this.box(center + (s * frontWindowWidth) / 2, h / 2, face, width - frontWindowWidth, h, 0.32, c)
+        } else this.wall(center, face, width, 0.32, h, c)
       }
       this.box(x, h - 0.54, z + (s * d) / 2, w, 1.14, 0.331, iron)
     }
