@@ -92,7 +92,7 @@ export function pharmacyFront(w: World, materials: DistrictMaterials) {
   // Keep the original frame, kick plates and awning. Omit the opaque shard slot.
   modelRoot('ShopFront').traverse((o) => {
     if (o instanceof T.Mesh && o.material.name !== '64737a')
-      front.add(o.geometry, o.matrixWorld, o.material.name)
+      front.add(o.geometry, o.matrixWorld, o.material.name === 'aa3926' ? '18715e' : o.material.name)
   })
   for (const side of [-1, 1]) {
     windows.surface(

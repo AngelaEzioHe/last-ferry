@@ -4,17 +4,20 @@ import { cpus, platform, release } from 'node:os'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
 import areas from '../src/dev/areas.json' with { type: 'json' }
+import { waterfrontViews, checkWaterfront } from './waterfront.mjs'
 
+const waterfront = process.argv.includes('--waterfront')
+const folder = waterfront ? '06B' : '06A'
 const stage = process.argv[2] ?? 'after'
 assert(/^[\w-]+$/.test(stage))
-const out = 'tests/results/06A-' + stage + '/'
+const out = 'tests/results/' + folder + '-' + stage + '/'
 await mkdir('tests/results', { recursive: true })
 await mkdir(out, { recursive: stage !== 'before' })
 const save = (name, value) => writeFile(out + name + '.json', JSON.stringify(value, null, 2))
 const sizes = { web: 0, glb: 0, count: 0, offline: (await stat('dist/Last-Ferry.html')).size }
 for (const file of await readdir('dist', { recursive: true })) {
   const f = await stat('dist/' + file)
-  if (!f.isFile() || file === 'Last-Ferry.html') continue
+  if (!f.isFile() || file === 'Last-Ferry.html' || file.endsWith('.DS_Store')) continue
   sizes.web += f.size
   if (file.endsWith('.glb')) {
     sizes.glb += f.size
@@ -110,25 +113,27 @@ try {
   if (stage !== 'before')
     assert.deepEqual(
       navigation,
-      JSON.parse(await readFile('tests/results/06A-before/navigation.json', 'utf8')),
+      JSON.parse(await readFile('tests/results/' + folder + '-before/navigation.json', 'utf8')),
     )
-  const poses = {
-    ...areas,
-    '07-Tunnel': [132, 1.64, 60, 0, 0.02],
-    '08-Cabin': [132, 1.64, 12.6, 0, 0.02],
-    'warehouse-far': [-56, 1.64, 12, 0.26, -0.02],
-    'warehouse-mid': [-59.6, 1.64, 1.5, 0.09, -0.12],
-    'warehouse-near': [-58.79, 1.48, -1.62, 0.83, -0.21],
-    'warehouse-base': [-60.68, 1.26, -1.64, -0.39, -0.64],
-    'pharmacy-far': [71, 1.64, 61, 0.07, 0.06],
-    'pharmacy-mid': [69, 1.64, 50, -0.22, 0.03],
-    'pharmacy-near': [71.25, 1.64, 45.65, -0.89, 0.12],
-    'pharmacy-road': [72.25, 1.64, 48.8, 0.58, -0.45],
-    'pharmacy-inside': [74, 1.64, 42.25, 2.65, 0.06],
-  }
+  const poses = waterfront
+    ? waterfrontViews
+    : {
+        ...areas,
+        '07-Tunnel': [132, 1.64, 60, 0, 0.02],
+        '08-Cabin': [132, 1.64, 12.6, 0, 0.02],
+        'warehouse-far': [-56, 1.64, 12, 0.26, -0.02],
+        'warehouse-mid': [-59.6, 1.64, 1.5, 0.09, -0.12],
+        'warehouse-near': [-58.79, 1.48, -1.62, 0.83, -0.21],
+        'warehouse-base': [-60.68, 1.26, -1.64, -0.39, -0.64],
+        'pharmacy-far': [71, 1.64, 61, 0.07, 0.06],
+        'pharmacy-mid': [69, 1.64, 50, -0.22, 0.03],
+        'pharmacy-near': [71.25, 1.64, 45.65, -0.89, 0.12],
+        'pharmacy-road': [72.25, 1.64, 48.8, 0.58, -0.45],
+        'pharmacy-inside': [74, 1.64, 42.25, 2.65, 0.06],
+      }
   const shots = {}
   for (const [name, pose] of Object.entries(poses)) {
-    const sample = /^(warehouse|pharmacy)/.test(name)
+    const sample = waterfront || /^(warehouse|pharmacy)/.test(name)
     for (const [preset, torch] of sample
       ? [
           [2, 1.55],
@@ -185,8 +190,9 @@ try {
       ['dock', 1],
       ['dock', 2],
       ['dock', 3],
-      ['warehouse', 2],
+      [waterfront ? 'street' : 'warehouse', 2],
       ['pharmacy', 2],
+      ...(waterfront ? [['interior', 2]] : []),
     ]) {
       const result = await page.evaluate(
         async ({ route, preset }) => {
@@ -204,7 +210,16 @@ try {
           const render = (i, t, dt) => {
             const a = (t * Math.PI) / 5
             if (dock) game.s.yaw = i < 0 ? 0 : Math.sin(i * 0.069) * 0.48
-            else {
+            else if (route === 'street') {
+              const phase = a / 3
+              game.s.pos = { x: 46 + 25 * Math.sin(phase), z: 59.5 + 1.2 * Math.cos(phase) }
+              game.s.yaw = -0.83 * Math.cos(phase)
+              game.s.pitch = 0.06
+            } else if (route === 'interior') {
+              game.s.pos = { x: 69.5 + 0.65 * Math.sin(a), z: 39 + 5 * Math.cos(a) }
+              game.s.yaw = Math.sin(a) * 0.78
+              game.s.pitch = -0.06
+            } else {
               const warehouse = route === 'warehouse'
               game.s.pos = warehouse
                 ? { x: -60 + 1.3 * Math.sin(a), z: 1 + 2.5 * Math.cos(a) }
@@ -254,7 +269,8 @@ try {
       metrics.stats.push(result)
       await save('metrics', metrics)
     }
-  if (stage !== 'before') {
+  if (waterfront && stage !== 'before') await save('walk', await checkWaterfront(page, out))
+  if (stage !== 'before' && !waterfront) {
     const variants = await page.evaluate(() => {
       for (const name of ['PharmacyGlass', 'PharmacyApron', 'FuseBay']) {
         const mesh = w.group.getObjectByName(name)

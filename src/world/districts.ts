@@ -1,4 +1,5 @@
 import { pharmacyFront, switchboard, districtMaterials, type DistrictMaterials } from './surfaces'
+import { waterfront } from './waterfront'
 import { tideMart } from './tideMart'
 import { World, iron, rust, red, teal, steel, gold, white } from './world'
 import { rooms, sites, solid } from './layout'
@@ -108,14 +109,14 @@ function terminal(w: World) {
 }
 function street(w: World, materials: DistrictMaterials) {
   tideMart(w)
-  w.room(70, 37, 16, 14, 4.64, rust, false, 2.72)
+  w.room(70, 37, 16, 14, 4.64, '859c96', false, 2.72)
   pharmacyFront(w, materials)
-  w.sign('海 岸 药 房   /   PHARMACY', 70, 4.43, 44.59, 9.63, 0.997, 0, '#feead2', '#18544a')
+  w.sign('海 岸 药 房   /   PHARMACY', 70, 4.43, 44.59, 9.63, 0.997, 0, '#e0ffeb', '#076052')
   w.lamp(70, 3.25, 45.3, blue, 10)
   for (const s of [-1, 1]) {
     w.prop('Gondola', 70 + 3.54 * s, 37, half)
     w.prop('Cooler', 70 + s * 6.96, 34.66, -s * half)
-    w.prop('Vent', 70 + s * 4.06, 36, 0, '', 4.78, false)
+    w.prop('Vent', 70 + s * 4.06, 36, 0, '', 11.15, false)
   }
   w.cache('ice70', 66.2, 32, 'Cooler')
   w.cache('drugs70', 76.03, 40)
@@ -125,7 +126,7 @@ function street(w: World, materials: DistrictMaterials) {
   w.prop('Relay', 69, 32, 0, '', 0, true, 1, 'parcel')
   w.site('parcel', 'part', '冷藏药包|Sealed medicine', 69, 32)
   w.note('receipt', '背面有字的收据|Scrawled receipt', 64, 40)
-  w.prop('AidBox', 69, 32, 0, '', 1.73, false)
+  waterfront(w, materials)
   w.prop('BusStop', 29, 47)
   solid(29, 47, 6.3, 2.16)
   w.sign('7 • 岬角线   HEADLAND', 29, 1.66, 46.25, 5.6, 1)

@@ -130,11 +130,20 @@ export function weatheredMaterials(e: Engine, marks: T.Texture) {
       forceSinglePass: true,
     })
   }
-  const road = shader('WetAsphalt', asphalt, true)
-  road.polygonOffset = true
-  road.polygonOffsetFactor = -1
-  road.polygonOffsetUnits = -2
-  return { solid: shader('WeatheredSolid', opaque, false), pane: shader('Condensation', glazing, true), road }
+  function pavement(mask: T.Texture) {
+    const road = shader('WetAsphalt', asphalt, true)
+    road.uniforms.marks.value = mask
+    road.polygonOffset = true
+    road.polygonOffsetFactor = -1
+    road.polygonOffsetUnits = -2
+    return road
+  }
+  return {
+    solid: shader('WeatheredSolid', opaque, false),
+    pane: shader('Condensation', glazing, true),
+    road: pavement(marks),
+    asphalt: pavement,
+  }
 }
 
 export class SurfaceBatch extends Batch {
