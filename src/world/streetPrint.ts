@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { PrintBatch } from '../graphics/printBatch'
 import { canvasTexture, rng } from '../graphics/render'
 
 // A single sheet for the street. The canopy and guide signs stay readable in
@@ -190,21 +190,8 @@ function printSheet() {
   return new T.MeshBasicMaterial({ map: tex })
 }
 
-export class StreetPrint {
-  material = printSheet()
-  pieces: T.BufferGeometry[] = []
-  add(key: Tile, x: number, y: number, z: number, width: number, height: number, yaw = 0, pitch = 0) {
-    const [u, v, w, h] = tiles[key]
-    const g = new T.PlaneGeometry(width, height)
-    const uv = g.attributes.uv
-    for (let i = 0; i < uv.count; i++)
-      uv.setXY(i, (u + 3 + (w - 6) * uv.getX(i)) / 2048, 1 - (v + 3 + (h - 6) * (1 - uv.getY(i))) / 1024)
-    g.rotateX(pitch).rotateY(yaw).translate(x, y, z)
-    this.pieces.push(g)
-  }
-  build() {
-    const mesh = new T.Mesh(mergeGeometries(this.pieces)!, this.material)
-    this.pieces = []
-    return mesh
+export class StreetPrint extends PrintBatch<Tile> {
+  constructor() {
+    super(tiles, printSheet())
   }
 }

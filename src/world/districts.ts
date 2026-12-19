@@ -1,4 +1,5 @@
 import { pharmacyFront, switchboard, districtMaterials, type DistrictMaterials } from './surfaces'
+import { dressTerminal } from './terminal'
 import { waterfront } from './waterfront'
 import { tideMart } from './tideMart'
 import { World, iron, rust, red, teal, steel, gold, white } from './world'
@@ -40,26 +41,26 @@ function terminal(w: World) {
       w.prop('Suitcase', s * (10 + i * 1.29), 72, w.random() * 3, [iron, red, teal, gold][i])
   }
   w.sign('04   /   PORT MERIDIAN     客运站', 0, 4.57, 49.52, 16.4, 1.56, pi)
-  w.sign('04    ↑    LAST FERRY    末班渡轮', 0, 4.31, 55.96, 7.58, 1.26)
-  for (const s of [-1, 1]) w.box(s * 3.57, 5.39, 55.94, 0.057, 1.12, 0.064, iron)
+  w.sign('04    ↑    北门出站   NORTH EXIT', 0, 3.56, 50.37, 6.25, 1.09)
   w.lamp(0, 4.91, 55.3, blue, 17, '', 3.4)
-  w.sign('候船区   /   04', -5.82, 2.55, 53.47, 3.76, 0.89)
-  w.sign('值班室    STAFF  →', 5.82, 2.55, 53.47, 3.79, 0.89)
-  w.sign('MARA, WAIT HERE.', -17.78, 1.84, 65, 4, 0.72, half, '#bb3a20', '#dad0b1', true)
+  w.sign('售票   /   TICKETS', -5.82, 2.59, 53.47, 3.76, 0.68)
+  w.sign('问讯   /   INFO', 5.82, 2.59, 53.47, 3.79, 0.68)
+  w.sign('玛拉，等我   MARA, WAIT HERE.', -17.78, 1.84, 65, 4, 0.72, half, '#bb3a20', '#dad0b1', true)
   w.door('front', '刷卡出站|Terminal exit', 0, 50)
   w.door('rear', '南门|South exit', 0, 74)
   for (const z of [50, 74]) for (const s of [-1, 1]) w.wall(s * 1.57, z, 0.87, 0.33, 4.67, steel)
-  w.note('log', '末班调度单|Last dispatch', -11, 55)
-  w.lamp(-11, 3.76, 55, amber, 9)
+  w.prop('Desk', -11, 55, 0, '', 0, true, 1, 'log')
+  w.site('log', 'doc', '末班调度单|Last dispatch', -11, 55, 1.16)
+  w.lamp(-11.54, 1.33, 55.05, 0xffc77d, 4).scale.setScalar(0.64)
+  w.lamp(-11, 2.74, 55.14, amber, 9, '', 3.4).scale.setScalar(2.1)
   w.wall(9, 55.5, 0.22, 11, 4.6, teal)
   w.wall(10.45, 61, 2.85, 0.22, 4.6, teal)
   w.wall(16, 61, 4, 0.22, 4.6, teal)
   w.door('office', '值班室密码锁|Staff keypad', 12.96, 61, 'pad')
-  w.sign('STAFF  /  01', 12.94, 3.39, 61.19, 3.77, 0.72)
+  w.sign('值班室    STAFF OFFICE', 12.96, 3.49, 61.24, 4.88, 0.83, 0, '#e5fbff', '#19527a')
   w.prop('CardReader', 11.12, 61.5)
-  w.lamp(13, 3.73, 61.75, alert, 7)
+  w.lamp(11.12, 1.53, 61.84, alert, 4).scale.setScalar(0.76)
   w.prop('Desk', 14, 53, 0, '', 0, true, 1, 'card')
-  w.box(14, 1.016, 53, 0.298, 0.054, 0.19, 'Lffb94d')
   w.site('card', 'part', '疏散通行证|Evacuation pass', 14, 53)
   w.prop('Chair', 15, 54.51, pi + 0.49)
   w.cache('staff', 16.65, 57, 'Locker', -half)
@@ -85,10 +86,6 @@ function terminal(w: World) {
     }
     w.box(2.22 * s, 2.64, 63.326, 0.38, 0.127, 0.254, 'Lff3010')
     w.lamp(2.22 * s, 2.62, 63.56, alert, 5, '', 3.81)
-    w.box(7.46 * s, 3.46, 66, 5.44, 1.46, 0.182, iron)
-    for (const dx of [-1, 1]) w.box(7.46 * s + dx * 1.79, 4.89, 66, 0.05, 1.72, 0.05, steel)
-    w.sign('01:45   EAST BAY   取消', 7.46 * s, 3.79, 66.12, 5.28, 0.53, 0, '#ff7344')
-    w.sign('02:15   MERIDIAN   04', 7.46 * s, 3.14, 66.12, 5.28, 0.51, 0, '#ffcf69')
     w.box(6 * s, 2.229, 53.41, 0.077, 0.872, 0.077, iron)
   }
   const chair = new Batch()
@@ -105,7 +102,12 @@ function terminal(w: World) {
       z = w.random() * 19 + 52
     w.box(x, 0.101 + i * 0.00005, z, 0.147, 0.006, 0.261, i % 7 ? '817b65' : 'b3a983', w.random() * pi)
   }
-  w.sign('最后一班   02:15    LAST CALL', 0, 3.82, 73.71, 12, 0.93, pi)
+  // Reuse the old timetable sign slots to preserve downstream wear and scenery RNG.
+  w.sign('寄存柜   /   LOCKERS', -17.71, 2.68, 60, 3.14, 0.59, half)
+  w.sign('候船区   /   WAITING', -17.74, 3.15, 69.4, 5.1, 0.82, half)
+  w.sign('出门右转    北门   NORTH EXIT  ↱', 12.94, 3.44, 60.79, 5.9, 0.74, pi)
+  w.sign('疏散通行证   /   PASSES', 14, 2.65, 50.48, 3.68, 0.61)
+  w.sign('南门出站    SOUTH EXIT', 0, 3.65, 73.71, 6.25, 1.09, pi)
 }
 function street(w: World, materials: DistrictMaterials) {
   tideMart(w)
@@ -492,6 +494,7 @@ function vessel(w: World) {
 export function buildTown(w: World) {
   terminal(w)
   const materials = districtMaterials(w)
+  dressTerminal(w, materials)
   street(w, materials)
   industrial(w, materials)
   clinic(w)
