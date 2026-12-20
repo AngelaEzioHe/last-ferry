@@ -1,3 +1,4 @@
+import { dressPier } from './pier'
 import { dressWarehouse } from './warehouse'
 import { pharmacyFront, switchboard, districtMaterials, type DistrictMaterials } from './surfaces'
 import { dressTerminal } from './terminal'
@@ -199,7 +200,7 @@ function industrial(w: World, materials: DistrictMaterials) {
       if (x === -19 && z !== 31) continue
       for (let j = 0; j < 1 + ((i + z + 12) % 3); j++)
         w.prop('Freight', x, z, 0, [rust, '175463', '774932', '943624'][(j + i) % 4], 2.66 * j, j === 0)
-      w.sign('PM   /   ' + (110 + z + i), x, 1.51, z + 6.18, 1.86, 0.45)
+      w.sign('PM   /   W' + (i + 1) + '   ' + (110 + z + i), x, 1.51, z + 6.18, 1.86, 0.45)
     }
   for (const x of [-77, -51, -25]) w.prop('Tank', x, -18)
   w.prop('Hauler', -62, 35, -1.2)
@@ -260,7 +261,7 @@ function clinic(w: World) {
   w.prop('BenchTable', 6, 15)
   w.cache('food', 8, 14, 'Crate')
 }
-function harbor(w: World) {
+function harbor(w: World, materials: DistrictMaterials) {
   const hull = new Batch()
   hull.model('Meridian', [2, -0.28, -82])
   const boardGlow = (x: number, y: number, z: number, c: number, width: number, alpha: number) => {
@@ -279,17 +280,41 @@ function harbor(w: World) {
   }
   w.box(2, 0.035, -75.41, 4.83, 0.121, 4.81, steel)
   w.box(2, 3.83, -73, 5.12, 1.36, 0.422, iron)
-  hull.box([2, 1.51, -76.86], [3.1, 3, 0.891], teal)
-  hull.box([2, 2.09, -76.37], [2.89, 1.114, 0.061], 'Lffd897')
+  hull.box([2, 1.51, -77.22], [3.1, 3, 0.29], iron)
+  // A recessed, ship-lit threshold remains visible during shore outages.
+  hull.box([2, 1.51, -77.04], [2.64, 2.91, 0.055], '714832')
+  hull.box([2, 2.79, -76.86], [2.35, 0.11, 0.32], 'Lffdb86')
+  hull.box([2, 0.18, -76.85], [2.65, 0.13, 0.66], gold)
+  for (let j = 0; j < 3; j++) {
+    hull.box([2, 2.74, -76.94 + j * 0.215], [2.59, 0.066, 0.084], steel)
+    hull.box([2, 0.26 + j * 0.21, -76.87 - j * 0.052], [2.54, 0.077, 0.18], iron)
+  }
+  for (const s of [-1, 1]) {
+    hull.box([2 + s * 1.08, 1.57, -76.98], [0.081, 2.28, 0.07], 'Lffb351')
+    hull.box([2 + s * 0.48, 1.95, -76.974], [0.82, 1.13, 0.071], 'Lad7442')
+    hull.rod([2 + s * 1.16, 1.23, -76.53], [2 + s * 0.96, 1.38, -77.01], 0.058, gold, 8)
+  }
+  for (const s of [-1, 1])
+    for (let j = 0; j < 3; j++)
+      hull.box([2 + s * (1.31 + j * 0.09), 1.51, -76.99 + j * 0.19], [0.08, 3, 0.12], steel)
+  const shutter = new Batch()
+  shutter.box([2, 1.51, -76.65], [3.1, 3, 0.38], teal)
+  shutter.box([2, 2.09, -76.37], [2.89, 1.114, 0.061], 'Lffd897')
+  const hatch = shutter.build(w.e.metal)
+  hatch.name = 'PierHatch'
+  w.boat.add(hatch)
   w.boat.add(hull.build(w.e.metal))
-  const gate = w.sign('禁止登船   /   HOLD', 2, 1.18, -73.26, 4.26, 0.714, 0, '#f9dbc9', '#ad3920')
+  const gate = w.sign('禁止登船   /   HOLD', 2, 0.96, -74.905, 4.26, 0.714, 0, '#f9dbc9', '#ad3920')
   const access = w.sign('通行   /   BOARD NOW', 2, 3.11, -72.72, 4.23, 0.514, 0, '#c6ffd9', '#136354')
-  w.effects.push((t, f) => {
-    gate.visible = !f.includes('radio')
-    access.visible = f.includes('radio') && !w.blackout
+  gate.name = 'PierHold'
+  access.name = 'PierOpen'
+  w.effects.push((_, f) => {
+    hatch.visible = !f.includes('radio')
+    gate.visible &&= hatch.visible
+    access.visible &&= f.includes('radio') && !w.blackout
   })
-  w.sign('04   /   登船   BOARD', 2, 3.89, -72.71, 4.91, 0.82)
-  w.lamp(2, 3.18, -72.42, amber, 13)
+  w.sign('第四泊位   /   PIER 04', 2, 3.94, -72.71, 4.14, 0.73)
+  w.lamp(2, 4.53, -72.42, amber, 13, 'grid', 2.1, 58).scale.set(2.8, 0.64, 1)
   w.passage('board', '进入子午线号|Board Meridian', 2, -72.64, 132, 12.6)
   for (const [x, z, a] of [
     [-66, -63, 0.28],
@@ -341,37 +366,44 @@ function harbor(w: World) {
       w.flare(X, 0.183, Z, 0x36ffbc, 0.92, 0.79).visible = false
       const m = w.group.children.at(-1)!
       w.effects.push((_, f) => {
-        m.visible = f.includes(id)
+        m.visible = f.includes(id) && !w.blackout
       })
     }
   }
-  w.prop('Switchboard', -12, -52, 0, '', 0, true, 1, 'grid')
+  w.footprint('Switchboard', -12, -52, 0, 1, 'grid')
   w.site('grid', 'pad', '港区总闸|Main switch', -12, -52, 1.67)
-  w.sign('04   /   POWER', -12, 2.58, -52.36, 4.81, 0.944)
-  w.lamp(-12, 3.13, -51.84, alert, 11)
+  w.sign('港区总闸   /   MAIN SWITCH', -12, 2.966, -51.986, 3.51, 0.57)
+  w.lamp(-12, 3.38, -51.68, amber, 6, '', 2.1, 48).scale.set(1.52, 0.51, 1)
+  w.lamp(-12, 2.14, -51.1, 0x57ffcd, 8, 'grid', 2.7, 53).scale.set(1.11, 0.47, 1)
   // Winch and suspended cargo start moving when the grid comes online.
   const rigging = new Batch()
   rigging.model('Crate', [0, 0, 0])
   for (const x of [-0.65, 0.65]) rigging.rod([x, 1.42, 0], [0, 2.7, 0], 0.052, iron)
-  rigging.rod([0, 2.7, 0], [0, 22, 0], 0.044, iron)
+  const line = new Batch()
+  line.rod([0, 0, 0], [0, -1, 0], 0.052, iron, 6)
+  const cable = line.build(w.e.metal)
+  cable.name = 'PierCable'
+  cable.position.set(-3, 25, -57.14)
+  const crane = w.cell(-3, -57)
+  crane.rod([-2.75, 25, -54.07], [-3, 25, -57.14], 0.23, rust)
+  crane.rod([-2.75, 26.1, -54.07], [-3, 25, -57.14], 0.106, steel)
+  crane.rod([-3.46, 25, -57.14], [-2.54, 25, -57.14], 0.74, gold, 12)
   const hoist = rigging.build(w.e.metal)
-  w.group.add(hoist)
+  hoist.name = 'PierHoist'
+  w.group.add(hoist, cable)
   w.effects.push((t, f) => {
     hoist.position.set(
       -3,
       f.includes('grid') && !w.blackout ? 3.89 + 1.27 * Math.sin(t * 0.62) : 0.04,
       -57.14,
     )
+    cable.scale.y = cable.position.y - hoist.position.y - 2.7
   })
   solid(-3, -57.14, 1.56, 1.56)
   w.prop('Hauler', -9, -43, -0.3)
   w.note('manifest', '封港令|Harbor order', -39, -57)
   w.cache('pier', 19, -64, 'Locker')
-  for (const x of [-78, -47, -34, 15, 27, 59]) {
-    for (let i = 0; i < 2; i++) w.prop('Freight', x, -39, 0, x < 0 ? rust : teal, 2.66 * i, i === 0)
-    w.prop('Crate', x + 2, -31.5)
-    w.prop('Forklift', x - 3.7, -44, 0.264)
-  }
+  dressPier(w, materials)
   w.prop('RadioMast', -4, -67)
   w.prop('Barrier', 4, -59, -0.23)
   w.prop('Barrier', -3, -54, 0.4)
@@ -500,7 +532,7 @@ export function buildTown(w: World) {
   street(w, materials)
   industrial(w, materials)
   clinic(w)
-  harbor(w)
+  harbor(w, materials)
   cliff(w)
   vessel(w)
   const r = w.random
