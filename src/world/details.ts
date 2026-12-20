@@ -67,15 +67,6 @@ export function details(w: World) {
   w.sign('09   /   干货区   DRY STORAGE', -49.9, 4.28, -4.803, 9.1, 1.6)
   w.sign('西泵站   WEST PUMP   →', -60.5, 4.37, -4.431, 4.86, 0.8, 0, '#d1a541')
   w.sign('I HEAR YOU, QING.', -62.3, 1.59, 20.71, 5.72, 0.7, Math.PI, '#cda989', '#352927', true)
-  for (const z of [33, 43, 53]) {
-    for (const s of [-1, 1]) {
-      w.box(132 + 4.78 * s, 3.11, z, 4.28, 0.155, 0.21, iron)
-      w.box(132 + s * 6.73, 1.92, z, 0.233, 3.4, 0.4, steel)
-      w.box(132 + s * 6.67, 1.22, z, 0.31, 0.52, 0.489, ochre)
-    }
-    w.box(132, 3.28, z, 13.95, 0.15, 0.28, iron)
-    w.box(132, 0.104, z, 2.38, 0.015, 0.131, ochre)
-  }
   // Water-stained announcements held down by two lengths of tape.
   const flyer = canvasTexture(384, 512, (c) => {
     c.fillStyle = '#bcb8a4'

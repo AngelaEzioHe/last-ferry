@@ -1,5 +1,6 @@
 import { dressPier } from './pier'
 import { dressClinic } from './clinic'
+import { buildTunnel } from './tunnel'
 import { dressWarehouse } from './warehouse'
 import { pharmacyFront, switchboard, districtMaterials, type DistrictMaterials } from './surfaces'
 import { dressTerminal } from './terminal'
@@ -209,23 +210,8 @@ function industrial(w: World, materials: DistrictMaterials) {
   w.cache('cargo', -32, 4, 'Crate')
   w.prop('CardReader', -45, 25, 0, '', 0, true, 1, 'tunnel')
   w.passage('tunnel', '下至检修隧道|Descend to service tunnel', -45, 25, 132, 60)
-  w.sign('T-01   隧道   ↓', -45, 2.54, 25, 3.78, 0.65)
-  w.room(132, 45, 14, 38, 3.8, iron)
-  for (const s of [-1, 1])
-    for (let z = 29; z <= 61; z += 6) {
-      w.prop('Pipes', 132 + s * 5.1, z, 0, '', 2.77, false)
-      w.box(132 + 5 * s, 1.61, z, 0.213, 3.24, 0.22, steel)
-      w.box(132 + s * 3, 3.51, z, 0.131, 0.082, 2.76, 'L7de2e3')
-      if (s === 1) w.lamp(132, 3.2, z, z === 41 ? alert : blue, 8)
-    }
-  w.prop('Spool', 131, 42)
-  w.prop('Crate', 134, 49)
-  w.cache('buried', 136, 39, 'Locker')
-  w.note('tunnelDoc', '潮位表|Tide sheet', 128, 52)
-  w.passage('backWest', '回到仓库|West hatch', 132, 62.9, -45, 27.4)
-  w.passage('backEast', '前往医疗营|Hospital hatch', 132, 27.1, -10, -12)
-  w.sign('01  ↑  医疗营', 132, 2.14, 26.3, 6, 1)
-  w.sign('09  ↑  仓库', 132, 2.14, 63.7, 6, 1, pi)
+  w.sign('T-01   检修隧道   TUNNEL  ↓', -45, 2.54, 25, 4.45, 0.65)
+  buildTunnel(w, materials)
 }
 function clinic(w: World) {
   for (const [x, title, canvas, color, light] of [

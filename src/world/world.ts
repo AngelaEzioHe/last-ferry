@@ -308,9 +308,10 @@ export class World {
     c: string,
     openBack = false,
     frontWindowWidth = 0,
+    fittings: { floor?: boolean; lights?: boolean } = {},
   ) {
     rooms.push({ x, z, w, h: d })
-    this.box(x, 0.046, z, w, 0.088, d, '525b5f')
+    if (fittings.floor !== false) this.box(x, 0.046, z, w, 0.088, d, '525b5f')
     this.box(x, h, z, w, 0.22, d, iron)
     for (const s of [-1, 1]) {
       this.wall(x + (s * w) / 2, z, 0.32, d, h, c)
@@ -328,10 +329,11 @@ export class World {
       this.box(x, h - 0.54, z + (s * d) / 2, w, 1.14, 0.331, iron)
     }
     if (!openBack) this.wall(x, z - d / 2, w, 0.32, h, c)
-    for (const s of [-1, 1]) {
-      this.box(x + s * w * 0.244, h - 0.206, z, 3.27, 0.112, 0.24, 'Lc1eee9')
-      this.lamp(x + s * w * 0.244, h - 0.31, z, 0xbfeaff, Math.min(16, w * 0.95))
-    }
+    if (fittings.lights !== false)
+      for (const s of [-1, 1]) {
+        this.box(x + s * w * 0.244, h - 0.206, z, 3.27, 0.112, 0.24, 'Lc1eee9')
+        this.lamp(x + s * w * 0.244, h - 0.31, z, 0xbfeaff, Math.min(16, w * 0.95))
+      }
   }
   human(id: string, name: string, x: number, z: number, color: string) {
     const actor = rig('Refugee', this.e.metal, color)
