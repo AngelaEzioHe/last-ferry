@@ -1,6 +1,7 @@
 import { dressPier } from './pier'
 import { dressClinic } from './clinic'
 import { buildTunnel } from './tunnel'
+import { buildLighthouse } from './lighthouse'
 import { dressWarehouse } from './warehouse'
 import { pharmacyFront, switchboard, districtMaterials, type DistrictMaterials } from './surfaces'
 import { dressTerminal } from './terminal'
@@ -402,74 +403,6 @@ function harbor(w: World, materials: DistrictMaterials) {
   w.prop('Hauler', 12, -54, 2.7)
   w.prop('Derrick', -89, -28, 0, '', 0, false, 2.15)
 }
-function cliff(w: World) {
-  w.prop('BeaconTower', 73, -17)
-  solid(73, -17, 7.72, 7.78, 0, 'climb')
-  w.passage('climb', '灯塔入口|Enter lighthouse', 73, -12.64, 132, -32.34)
-  w.prop('Aerial', 64, -17)
-  w.sign('白礁灯塔  /  WHITE REEF', 73, 3.78, -12.81, 5.29, 0.776)
-  w.lamp(73, 3, -11.55, amber, 13)
-  w.flare(73, 24.4, -17, amber, 20, 0.93)
-  const beam = w.flare(73, 24.5, -17, 0xffe5b5, 31, 0.86)
-  const shaft = new T.Mesh(
-    new T.ConeGeometry(4.85, 52, 20, 1, true),
-    new T.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      blending: T.AdditiveBlending,
-      side: T.DoubleSide,
-      vertexShader:
-        'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: 'varying vec2 v;void main(){gl_FragColor=vec4(1.,.78,.44,v.y*v.y*.088);}',
-    }),
-  )
-  shaft.geometry.translate(0, -26, 0)
-  shaft.geometry.rotateZ(-half)
-  shaft.position.set(73, 24.32, -17)
-  w.group.add(shaft)
-  w.effects.push((t, f) => {
-    shaft.rotation.y = t * (f.includes('radio') ? 0.76 : 0.27)
-  })
-  const beacon = w.sign('CH 16', 73, 2.47, -12.649, 1.44, 0.46)
-  w.effects.push((t, f) => {
-    beam.material.opacity = 0.24 + 0.73 * Math.max(0, Math.cos(t * 1.46))
-    beacon.visible = f.includes('radio')
-  })
-  for (let j = 0; j < 12; j++) {
-    w.prop('Breakwater', 87, 28 - j * 6, j * 0.5, '', -1.7, false, 0.61 + w.random() * 0.58)
-    w.box(82, 0.651, 28 - j * 6, 0.13, 1.302, 0.13, steel)
-    if (j !== 6 && j !== 1) w.box(82, 1.27, 25 - j * 6, 0.084, 0.079, 6, iron)
-  }
-  for (let i = 0; i < 6; i++) {
-    w.prop('Breakwater', 62 - i * 1.91, 16 - i * 5.9, i, '', -1.1, false, 0.68)
-    solid(62 - i * 1.91, 16 - i * 5.9, 5.6, 5.6)
-  }
-  w.prop('Launch', 94, -9, 0.422)
-  w.note('watch', '守塔人手记|Keeper’s notes', 76, -29)
-  w.prop('Bench', 77, 4, -half)
-  w.cache('coast', 70, -4, 'Crate')
-  // Lantern gallery, climb the stairs from the lower stairwell
-  w.room(132, -41, 16, 22, 9, teal)
-  w.wall(132, -30, 4, 0.25, 8.99, teal)
-  w.wall(126.77, -38.98, 7.51, 0.29, 8, iron)
-  w.wall(137.23, -38.98, 7.51, 0.29, 8, iron)
-  w.prop('Steps', 132, -39)
-  for (const s of [-1, 1]) {
-    w.wall(132 + s * 1.54, -39, 0.129, 8, 4, iron)
-    w.box(132 + s * 4.8, 2, -39, 6.4, 4, 8, iron)
-    solid(132 + s * 4.8, -39, 6.4, 8)
-    w.box(132 + s * 7.68, 6.47, -48, 0.076, 2.4, 6.91, '254553')
-    w.box(132 + s * 7.58, 6.47, -48, 0.077, 0.13, 6.91, steel)
-  }
-  w.box(132, 2, -47.53, 15.96, 4, 9.06, steel)
-  w.prop('Relay', 132, -49, 0, '', 4, true, 1, 'radio')
-  w.site('radio', 'pad', '海事紧急广播|Emergency band', 132, -49, 1.75)
-  w.lamp(132, 7, -48, amber, 12)
-  w.sign('VHF    /    CH 16', 132, 6.9, -51.72, 6.52, 0.99)
-  w.passage('down', '下塔|Leave tower', 132, -31.25, 73, -10.51)
-  w.sign('出口   EXIT', 132, 2.24, -30.253, 3.65, 0.82, pi)
-  w.cache('keeper', 126, -46, 'Cabinet')
-}
 function vessel(w: World) {
   w.room(132, 0, 18, 32, 4.23, '455c68')
   w.wall(132, 15.89, 4.06, 0.21, 4.45)
@@ -525,7 +458,7 @@ export function buildTown(w: World) {
   industrial(w, materials)
   clinic(w)
   harbor(w, materials)
-  cliff(w)
+  buildLighthouse(w, materials)
   vessel(w)
   const r = w.random
   for (let i = 0; i < 32; i++) {

@@ -15,8 +15,9 @@ const waterfront = process.argv.includes('--waterfront')
 const maintenance = process.argv.includes('--warehouse')
 const medical = process.argv.includes('--medical')
 const tunnel = process.argv.includes('--tunnel')
+const light = process.argv.includes('--lighthouse')
 const defaultFolder = pier ? '06D2' : maintenance ? '06D1' : terminal ? '06C' : waterfront ? '06B' : '06A'
-const folder = tunnel ? '06E2' : medical ? '06E1' : defaultFolder
+const folder = light ? '06E3' : tunnel ? '06E2' : medical ? '06E1' : defaultFolder
 const stage = process.argv[2] ?? 'after'
 assert(/^[\w-]+$/.test(stage))
 const out = 'tests/results/' + folder + '-' + stage + '/'
@@ -97,7 +98,8 @@ try {
   }
   console.log(metrics)
   await save('metrics', metrics)
-  const navigation = await page.evaluate((tunnel) => {
+  const navigationArea = light ? 'lighthouse' : tunnel ? 'tunnel' : ''
+  const navigation = await page.evaluate((navigationArea) => {
     const { sites, obstacles, blocked, clear } = layout
     const routes = []
     for (const [id, x, z] of [
@@ -116,7 +118,7 @@ try {
     }
     if (blocked(70, 44) || !blocked(73, 44) || clear(73, 46, 73, 42) || !clear(70, 46, 70, 42))
       throw Error('pharmacy opening')
-    if (tunnel) {
+    if (navigationArea === 'tunnel') {
       for (const id of ['tunnel', 'tunnel2', 'backWest', 'backEast']) {
         const site = sites[id]
         if (blocked(site.to.x, site.to.z)) throw Error('passage landing: ' + id)
@@ -135,8 +137,23 @@ try {
         routes.push({ from, site, line })
       }
     }
+    if (navigationArea === 'lighthouse') {
+      for (const [id, x, z] of [
+        ['watch', 79, -15],
+        ['climb', 73, 1],
+        ['radio', 132, -32.34],
+        ['down', 132, -46],
+      ]) {
+        const site = sites[id]
+        const line = path({ x, z }, site, 0.41, site.radius - 0.22)
+        const p = line.at(-1)
+        if (!p || !clear(p.x, p.z, site.x, site.z, 0.021, id) || (site.to && blocked(site.to.x, site.to.z)))
+          throw Error('Lighthouse approach: ' + id)
+        routes.push({ site, line })
+      }
+    }
     return { routes, obstacles, order: Object.keys(sites), caches: game.s.caches }
-  }, tunnel)
+  }, navigationArea)
   await save('navigation', navigation)
   if (stage !== 'before')
     assert.deepEqual(
@@ -154,6 +171,14 @@ try {
     east: [132, 1.64, 34, 0.03, -0.05],
     west: [132, 1.64, 55.8, Math.PI, -0.05],
     tide: [130.45, 1.64, 52.65, 1.36, -0.19],
+  }
+  const lightViews = {
+    headland: [3, 1.64, -13, -1.514, 0.21],
+    approach: [73.9, 1.64, -2.4, 0.045, 0.43],
+    stair: [132, 1.64, -33.6, 0, 0.2],
+    radio: [133.53, 5.64, -45.8, 0.44, 0.08],
+    'radio-confirmed': [133.53, 5.64, -45.8, 0.44, 0.08],
+    watch: [74.45, 1.64, -27.25, -0.71, -0.21],
   }
   const poses = pier
     ? pierViews
@@ -184,8 +209,10 @@ try {
               'pharmacy-inside': [74, 1.64, 42.25, 2.65, 0.06],
             }
   const shots = {}
-  for (const [name, pose] of Object.entries(tunnel ? tunnelViews : medical ? medicalViews : poses)) {
+  const shotPoses = light ? lightViews : tunnel ? tunnelViews : medical ? medicalViews : poses
+  for (const [name, pose] of Object.entries(shotPoses)) {
     const sample =
+      light ||
       tunnel ||
       medical ||
       (pier && !name.includes('-')) ||
@@ -203,13 +230,18 @@ try {
       : [[2, pier ? 0 : 0.84]]) {
       const key = name + '-' + preset + '-' + torch
       shots[key] = await page.evaluate(
-        ({ pose, preset, torch, state }) => {
+        ({ pose, preset, torch, state, lighthouse }) => {
           if (state !== undefined) {
             const flags = (game.s.flags = [])
             if (state) flags.push('orders', 'west', 'east', 'grid')
             if (['open', 'backup', 'return'].includes(state)) flags.push('radio')
             game.s.blackout = state === 'trip' || state === 'backup' ? 12 : 0
             w.sync(flags)
+          }
+          if (lighthouse) {
+            game.s.flags = ['grid', 'array', 'tape']
+            if (lighthouse === 'radio-confirmed') game.s.flags.push('radio')
+            w.sync(game.s.flags)
           }
           game.shot = true
           document.querySelector('#hud').hidden = true
@@ -243,7 +275,13 @@ try {
             programs: info.programs.length,
           }
         },
-        { pose, preset, torch, state: pier ? (name.split('-')[1] ?? '') : undefined },
+        {
+          pose,
+          preset,
+          torch,
+          state: pier ? (name.split('-')[1] ?? '') : undefined,
+          lighthouse: light ? name : '',
+        },
       )
       await page.screenshot({ path: out + key + '.png' })
     }
@@ -265,7 +303,10 @@ try {
       ['dock', 1],
       ['dock', 2],
       ['dock', 3],
-      ...(tunnel ? ['tunnel'] : medical ? ['medical'] : routes).map((name) => [name, 2]),
+      ...(light ? ['lighthouse'] : tunnel ? ['tunnel'] : medical ? ['medical'] : routes).map((name) => [
+        name,
+        2,
+      ]),
     ]) {
       const result = await page.evaluate(
         async ({ route, preset }) => {
@@ -291,7 +332,17 @@ try {
           const render = (i, t, dt) => {
             const a = (t * Math.PI) / 5
             if (dock) game.s.yaw = i < 0 ? 0 : Math.sin(i * 0.069) * 0.48
-            else if (route === 'tunnel') {
+            else if (route === 'lighthouse') {
+              if (t < 15) {
+                game.s.pos = { x: 73 + 0.55 * Math.sin(a), z: 5 - t * 1.06 }
+                game.s.yaw = Math.sin(a) * 0.23
+                game.s.pitch = 0.27
+              } else {
+                game.s.pos = { x: 132, z: -32.34 - Math.min(14.25, (t - 15) * 1.03) }
+                game.s.yaw = Math.sin(a) * 0.13
+                game.s.pitch = 0.1
+              }
+            } else if (route === 'tunnel') {
               const f = Math.min(t / 30, 1)
               game.s.pos = { x: 132 - 1.9 * Math.sin(f * Math.PI) ** 2, z: 60 - 31 * f }
               game.s.yaw = Math.sin(a) * 0.32
@@ -393,7 +444,16 @@ try {
       await save('metrics', metrics)
     }
   if (waterfront && stage !== 'before') await save('walk', await checkWaterfront(page, out))
-  if (stage !== 'before' && !waterfront && !terminal && !maintenance && !pier && !medical && !tunnel) {
+  if (
+    stage !== 'before' &&
+    !waterfront &&
+    !terminal &&
+    !maintenance &&
+    !pier &&
+    !medical &&
+    !tunnel &&
+    !light
+  ) {
     const variants = await page.evaluate(() => {
       for (const name of ['PharmacyGlass', 'PharmacyApron', 'FuseBay']) {
         const mesh = w.group.getObjectByName(name)
