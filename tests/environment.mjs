@@ -13,7 +13,9 @@ const pier = process.argv.includes('--pier')
 const terminal = process.argv.includes('--terminal')
 const waterfront = process.argv.includes('--waterfront')
 const maintenance = process.argv.includes('--warehouse')
-const folder = pier ? '06D2' : maintenance ? '06D1' : terminal ? '06C' : waterfront ? '06B' : '06A'
+const medical = process.argv.includes('--medical')
+const defaultFolder = pier ? '06D2' : maintenance ? '06D1' : terminal ? '06C' : waterfront ? '06B' : '06A'
+const folder = medical ? '06E1' : defaultFolder
 const stage = process.argv[2] ?? 'after'
 assert(/^[\w-]+$/.test(stage))
 const out = 'tests/results/' + folder + '-' + stage + '/'
@@ -121,6 +123,12 @@ try {
       navigation,
       JSON.parse(await readFile('tests/results/' + folder + '-before/navigation.json', 'utf8')),
     )
+  const medicalViews = {
+    arrival: [1.9, 1.65, 24, 0.11, 0.032],
+    recorder: [-8.25, 1.65, 3.45, -0.85, -0.2],
+    rescue: [4.46, 1.65, 4.6, -0.45, -0.06],
+    firelane: [8.5, 1.65, -8.6, 1.24, -0.07],
+  }
   const poses = pier
     ? pierViews
     : maintenance
@@ -150,8 +158,9 @@ try {
               'pharmacy-inside': [74, 1.64, 42.25, 2.65, 0.06],
             }
   const shots = {}
-  for (const [name, pose] of Object.entries(poses)) {
+  for (const [name, pose] of Object.entries(medical ? medicalViews : poses)) {
     const sample =
+      medical ||
       (pier && !name.includes('-')) ||
       maintenance ||
       terminal ||
@@ -214,22 +223,22 @@ try {
   }
   await save('shots', shots)
   assert.deepEqual(errors, [])
+  const routes = pier
+    ? ['pier']
+    : maintenance
+      ? ['maintenance']
+      : terminal
+        ? ['hall', 'office']
+        : waterfront
+          ? ['street', 'pharmacy', 'interior']
+          : ['warehouse', 'pharmacy']
   if (process.argv[3] !== 'quick')
     for (const [route, preset] of [
       ['dock', 0],
       ['dock', 1],
       ['dock', 2],
       ['dock', 3],
-      ...(pier
-        ? ['pier']
-        : maintenance
-          ? ['maintenance']
-          : terminal
-            ? ['hall', 'office']
-            : waterfront
-              ? ['street', 'pharmacy', 'interior']
-              : ['warehouse', 'pharmacy']
-      ).map((name) => [name, 2]),
+      ...(medical ? ['medical'] : routes).map((name) => [name, 2]),
     ]) {
       const result = await page.evaluate(
         async ({ route, preset }) => {
@@ -255,7 +264,25 @@ try {
           const render = (i, t, dt) => {
             const a = (t * Math.PI) / 5
             if (dock) game.s.yaw = i < 0 ? 0 : Math.sin(i * 0.069) * 0.48
-            else if (route === 'pier') {
+            else if (route === 'medical') {
+              // Across the apron, through Tent 01 and out to the tunnel approach.
+              const nodes = [
+                [1, 22],
+                [-2.6, 18],
+                [-2.6, 12],
+                [-9, 10],
+                [-9, -3],
+                [-10, -12],
+              ]
+              const segment = Math.min((t / 30) * (nodes.length - 1), nodes.length - 1.0001)
+              const index = Math.floor(segment),
+                f = segment - index
+              const [x, z] = nodes[index],
+                [X, Z] = nodes[index + 1]
+              game.s.pos = { x: x + (X - x) * f, z: z + (Z - z) * f }
+              game.s.yaw = Math.atan2(x - X, z - Z) + 0.43 * Math.sin(a)
+              game.s.pitch = -0.055
+            } else if (route === 'pier') {
               const t = (1 - Math.cos(a / 3)) / 2
               game.s.pos = { x: -41 + 43 * t, z: -49 - 2 * t - 18 * t ** 3 }
               game.s.yaw = -0.86 + 0.77 * Math.sin(a + 0.4)
@@ -334,7 +361,7 @@ try {
       await save('metrics', metrics)
     }
   if (waterfront && stage !== 'before') await save('walk', await checkWaterfront(page, out))
-  if (stage !== 'before' && !waterfront && !terminal && !maintenance && !pier) {
+  if (stage !== 'before' && !waterfront && !terminal && !maintenance && !pier && !medical) {
     const variants = await page.evaluate(() => {
       for (const name of ['PharmacyGlass', 'PharmacyApron', 'FuseBay']) {
         const mesh = w.group.getObjectByName(name)

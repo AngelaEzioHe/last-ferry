@@ -1,4 +1,5 @@
 import { dressPier } from './pier'
+import { dressClinic } from './clinic'
 import { dressWarehouse } from './warehouse'
 import { pharmacyFront, switchboard, districtMaterials, type DistrictMaterials } from './surfaces'
 import { dressTerminal } from './terminal'
@@ -227,25 +228,29 @@ function industrial(w: World, materials: DistrictMaterials) {
   w.sign('09  ↑  仓库', 132, 2.14, 63.7, 6, 1, pi)
 }
 function clinic(w: World) {
-  for (const [i, x] of [-9, 5, 19].entries()) {
-    w.prop('Tent', x, 4, 0, i === 0 ? teal : '8d978a')
+  for (const [x, title, canvas, color, light] of [
+    [-9, '01   分诊   TRIAGE', '9c7955', '#ffd9a1', 0xffc47c],
+    [5, '02   救援   RESCUE', '497382', '#c9f1ff', blue],
+    [19, '03   重症   CRITICAL', '835955', '#ffcab9', 0xff9d84],
+  ] as const) {
+    w.prop('Tent', x, 4, 0, canvas)
     rooms.push({ x, z: 4, w: 8, h: 10 })
-    w.lamp(x, 3.08, 4, i === 0 ? alert : blue, 10, '', 2.65)
+    w.lamp(x, 3.08, 4, light, 10, '', 2.65)
     for (const s of [-1, 1]) {
       w.box(x, 3, 4 + s * 4.63, 2.29, 0.09, 0.151, 'Lcdedea')
-      w.sign(['隔离   /   01', '分诊   /   02', '重症   /   03'][i], x, 2.38, 9.22, 3.78, 0.594)
+      w.sign(title, x, 2.98, 4 + s * 5.17, 5.77, 0.74, s > 0 ? 0 : pi, color, '#203138')
       w.wall(x + s * 4, 4, 0.155, 10, 2.48, '98a69b')
       for (const t of [-1, 1]) {
         solid(x + s * 3, 4 + t * 5, 2.1, 0.186)
         if (t === 1 || s === -1) {
-          w.prop('Cot', x + 2.63 * s, 4 + t * 2, 0, i === 0 ? '77634e' : '5c868e')
+          w.prop('Cot', x + 2.63 * s, 4 + t * 2, 0, x === -9 ? '77634e' : '5c868e')
           w.prop('IV', x + 1.88 * s, 4 + t * 2 - 0.8)
         }
       }
     }
   }
   w.human('mei', '护士阿梅|Nurse Mei', 6.15, 1.46, '41687a')
-  w.prop('Monitor', -6.43, 1.84, 0, '', 0, true, 1, 'tape')
+  w.footprint('Monitor', -6.43, 1.84, 0, 1, 'tape')
   w.site('tape', 'machine', '分诊录音机|Triage recorder', -6.43, 1.84, 1.53)
   w.prop('Monitor', 21.7, 2)
   w.cache('bandage', 19.5, 5.45, 'AidBox')
@@ -257,9 +262,10 @@ function clinic(w: World) {
   w.passage('tunnel2', '下至检修隧道|Descend to tunnel', -10, -14, 132, 29)
   for (const x of [-15, 1, 17]) w.prop('Barrier', x, 18, 0.18)
   w.prop('RadioMast', -1, 10)
-  w.sign('检疫区  •  TRIAGE', -1, 3.64, 10.63, 6.81, 1.02, 0, '#f7f3e1', '#8b251b')
+  w.sign('←  01 分诊 TRIAGE    •    02 救援 RESCUE  →', -1, 3.64, 10.63, 7.1, 0.88, 0, '#e9dfc2', '#253f48')
   w.prop('BenchTable', 6, 15)
   w.cache('food', 8, 14, 'Crate')
+  dressClinic(w)
 }
 function harbor(w: World, materials: DistrictMaterials) {
   const hull = new Batch()
