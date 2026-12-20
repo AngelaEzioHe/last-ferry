@@ -337,6 +337,7 @@ export class World {
   }
   human(id: string, name: string, x: number, z: number, color: string) {
     const actor = rig('Refugee', this.e.metal, color)
+    actor.name = 'Survivor-' + id
     actor.position.set(x, 0, z)
     this.group.add(actor)
     this.site(id, 'person', name, x, z, 1.86, 3.1)
@@ -346,9 +347,9 @@ export class World {
     this.people.set(id, [waiting, seat])
     this.effects.push((t, flags) => {
       const rescued = flags.includes(id)
-      actor.position.set(rescued ? (id === 'lin' ? 126 : 138) : x, 0.085, rescued ? 7 : z)
-      actor.visible = distance(actor.position, this.e.camera.position) < 41
       const c = this.e.camera.position
+      actor.position.set(rescued ? seat.x : x, 0.085, rescued ? seat.z : z)
+      actor.visible = zone(actor.position) === zone(c) && distance(actor.position, c) < 41
       actor.rotation.y = Math.atan2(c.x - actor.position.x, c.z - actor.position.z)
       actor.getObjectByName('Spine')!.rotation.x = 0.044 * Math.sin(t * 2) + 0.092
       actor.getObjectByName('Head')!.rotation.y = 0.14 * Math.sin(t * 0.79)

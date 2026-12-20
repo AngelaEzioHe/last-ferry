@@ -2,6 +2,7 @@ import { dressPier } from './pier'
 import { dressClinic } from './clinic'
 import { buildTunnel } from './tunnel'
 import { buildLighthouse } from './lighthouse'
+import { buildMeridian } from './meridian'
 import { dressWarehouse } from './warehouse'
 import { pharmacyFront, switchboard, districtMaterials, type DistrictMaterials } from './surfaces'
 import { dressTerminal } from './terminal'
@@ -403,53 +404,6 @@ function harbor(w: World, materials: DistrictMaterials) {
   w.prop('Hauler', 12, -54, 2.7)
   w.prop('Derrick', -89, -28, 0, '', 0, false, 2.15)
 }
-function vessel(w: World) {
-  w.room(132, 0, 18, 32, 4.23, '455c68')
-  w.wall(132, 15.89, 4.06, 0.21, 4.45)
-  w.passage('ashore', '返回码头|Go ashore', 132, 14.83, 2, -70.66)
-  w.sign('04   回到岸上   QUAY', 132, 2.46, 15.73, 5.6, 0.783, pi)
-  for (const s of [-1, 1]) {
-    for (let i = 0; i < 7; i++) {
-      w.box(132 + s * 8.72, 2.19, 12 - i * 4, 0.227, 1.53, 2.86, iron)
-      w.box(132 + s * 8.572, 2.19, 12 - i * 4, 0.073, 1.266, 2.548, '1c3643')
-      w.box(132 + s * 6, 3.91, 12 - i * 4, 1.72, 0.1, 0.242, 'Lfff2cf')
-    }
-    for (const z of [9, 5, 1, -3]) {
-      for (let i = 0; i < 3; i++)
-        w.prop('BoatSeat', 132 + s * (2.93 + i * 1.31), z, pi, i === 1 ? teal : '6f3431')
-    }
-    w.wall(132 + s * 5.1, -7, 7.85, 0.285, 4.2, white)
-    w.prop('LifeRing', 132 + s * 3.08, -6.687, 0, '', 1.71)
-    w.lamp(132 + s * 4.4, 3.66, 4, amber, 11)
-  }
-  for (const x of [130.19, 133.81]) {
-    w.box(x, 0.096, 4, 0.071, 0.008, 22, gold)
-    for (const z of [-5, 3, 11]) {
-      solid(x, z, 0.12, 0.12)
-      w.box(x, 2.05, z, 0.108, 4.1, 0.108, steel)
-      w.box(x, 0.67, z, 0.169, 1.32, 0.17, iron)
-    }
-  }
-  for (const [x, z] of [
-    [127, 7],
-    [135, 10],
-    [138, -1],
-    [129, -4],
-  ])
-    w.prop('Suitcase', x, z, 0.39, rust, 0.09)
-  w.sign('请勿回应广播  /  DO NOT ANSWER', 132, 3.18, 1, 6.56, 0.654, 0, '#e3ca9d', '#972e19')
-  for (const s of [-1, 1]) w.box(132 + 3 * s, 3.83, 1, 0.03, 0.69, 0.031, iron)
-  w.door('bridge', '驾驶室门|Bridge door', 132, -7)
-  w.sign('驾驶室   /   BRIDGE', 132, 3.41, -6.804, 6.21, 0.77)
-  w.note('ledger', '乘员名册|Crew ledger', 125, 11, half)
-  w.cache('ship', 139, 12, 'Suitcase')
-  w.prop('BridgeDesk', 132, -13, 0, '', 0, true, 1, 'leave')
-  w.site('leave', 'exit', '确认离港|Cast off', 132, -13, 1.62, 3)
-  w.lamp(132, 3.09, -12, 0x66e1cf, 11)
-  w.prop('Relay', 138, -11, -half)
-  w.prop('BoatSeat', 128, -10, pi)
-  w.sign('子午线号   /   MERIDIAN', 132, 2.62, -15.78, 8.17, 0.827)
-}
 export function buildTown(w: World) {
   terminal(w)
   const materials = districtMaterials(w)
@@ -459,7 +413,7 @@ export function buildTown(w: World) {
   clinic(w)
   harbor(w, materials)
   buildLighthouse(w, materials)
-  vessel(w)
+  buildMeridian(w)
   const r = w.random
   for (let i = 0; i < 32; i++) {
     const x = -83 + i * 5.35,

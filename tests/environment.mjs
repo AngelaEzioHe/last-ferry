@@ -16,8 +16,9 @@ const maintenance = process.argv.includes('--warehouse')
 const medical = process.argv.includes('--medical')
 const tunnel = process.argv.includes('--tunnel')
 const light = process.argv.includes('--lighthouse')
+const cabin = process.argv.includes('--cabin')
 const defaultFolder = pier ? '06D2' : maintenance ? '06D1' : terminal ? '06C' : waterfront ? '06B' : '06A'
-const folder = light ? '06E3' : tunnel ? '06E2' : medical ? '06E1' : defaultFolder
+const folder = cabin ? '06E4' : light ? '06E3' : tunnel ? '06E2' : medical ? '06E1' : defaultFolder
 const stage = process.argv[2] ?? 'after'
 assert(/^[\w-]+$/.test(stage))
 const out = 'tests/results/' + folder + '-' + stage + '/'
@@ -98,7 +99,7 @@ try {
   }
   console.log(metrics)
   await save('metrics', metrics)
-  const navigationArea = light ? 'lighthouse' : tunnel ? 'tunnel' : ''
+  const navigationArea = cabin ? 'cabin' : light ? 'lighthouse' : tunnel ? 'tunnel' : ''
   const navigation = await page.evaluate((navigationArea) => {
     const { sites, obstacles, blocked, clear } = layout
     const routes = []
@@ -152,6 +153,27 @@ try {
         routes.push({ site, line })
       }
     }
+    if (navigationArea === 'cabin') {
+      for (const id of ['board', 'ashore', 'ledger', 'bridge', 'leave']) {
+        const site = sites[id]
+        if (site.to && blocked(site.to.x, site.to.z)) throw Error('Ferry landing: ' + id)
+        routes.push({ site })
+      }
+      if (!blocked(132, -7) || path(sites.board.to, sites.leave, 0.41, 2.7).length)
+        throw Error('Bridge access while closed')
+      for (const flags of [[], ['lin'], ['mei'], ['lin', 'mei']]) {
+        w.sync([...flags, 'bridge'])
+        for (const id of ['ashore', 'ledger', 'leave']) {
+          const site = sites[id]
+          const line = path(sites.board.to, site, 0.41, site.radius - 0.22)
+          const p = line.at(-1) ?? sites.board.to
+          if (layout.distance(p, site) > site.radius - 0.22 || !clear(p.x, p.z, site.x, site.z, 0.021, id))
+            throw Error('Ferry approach: ' + id)
+          routes.push({ flags, id, line })
+        }
+      }
+      w.sync(game.s.flags)
+    }
     return { routes, obstacles, order: Object.keys(sites), caches: game.s.caches }
   }, navigationArea)
   await save('navigation', navigation)
@@ -179,6 +201,16 @@ try {
     radio: [133.53, 5.64, -45.8, 0.44, 0.08],
     'radio-confirmed': [133.53, 5.64, -45.8, 0.44, 0.08],
     watch: [74.45, 1.64, -27.25, -0.71, -0.21],
+  }
+  const cabinArrival = [132, 1.64, 14.65, 0, 0.025]
+  const cabinViews = {
+    cabin: cabinArrival,
+    'cabin-lin': cabinArrival,
+    'cabin-mei': cabinArrival,
+    'cabin-both': cabinArrival,
+    ledger: [127.25, 1.64, 11.75, 1.24, -0.14],
+    seats: [132.3, 1.59, 7.58, -1.01, -0.18],
+    bridge: [133.15, 1.64, -9.85, 0.36, -0.045],
   }
   const poses = pier
     ? pierViews
@@ -209,9 +241,18 @@ try {
               'pharmacy-inside': [74, 1.64, 42.25, 2.65, 0.06],
             }
   const shots = {}
-  const shotPoses = light ? lightViews : tunnel ? tunnelViews : medical ? medicalViews : poses
+  const shotPoses = cabin
+    ? cabinViews
+    : light
+      ? lightViews
+      : tunnel
+        ? tunnelViews
+        : medical
+          ? medicalViews
+          : poses
   for (const [name, pose] of Object.entries(shotPoses)) {
     const sample =
+      cabin ||
       light ||
       tunnel ||
       medical ||
@@ -230,7 +271,7 @@ try {
       : [[2, pier ? 0 : 0.84]]) {
       const key = name + '-' + preset + '-' + torch
       shots[key] = await page.evaluate(
-        ({ pose, preset, torch, state, lighthouse }) => {
+        ({ pose, preset, torch, state, lighthouse, ship }) => {
           if (state !== undefined) {
             const flags = (game.s.flags = [])
             if (state) flags.push('orders', 'west', 'east', 'grid')
@@ -241,6 +282,13 @@ try {
           if (lighthouse) {
             game.s.flags = ['grid', 'array', 'tape']
             if (lighthouse === 'radio-confirmed') game.s.flags.push('radio')
+            w.sync(game.s.flags)
+          }
+          if (ship) {
+            game.s.flags = ['grid', 'radio', 'board']
+            if (ship === 'bridge') game.s.flags.push('bridge')
+            if (ship === 'cabin-lin' || ship === 'cabin-both') game.s.flags.push('lin')
+            if (ship === 'cabin-mei' || ship === 'cabin-both') game.s.flags.push('mei')
             w.sync(game.s.flags)
           }
           game.shot = true
@@ -281,6 +329,7 @@ try {
           torch,
           state: pier ? (name.split('-')[1] ?? '') : undefined,
           lighthouse: light ? name : '',
+          ship: cabin ? name : '',
         },
       )
       await page.screenshot({ path: out + key + '.png' })
@@ -303,10 +352,16 @@ try {
       ['dock', 1],
       ['dock', 2],
       ['dock', 3],
-      ...(light ? ['lighthouse'] : tunnel ? ['tunnel'] : medical ? ['medical'] : routes).map((name) => [
-        name,
-        2,
-      ]),
+      ...(cabin
+        ? ['cabin']
+        : light
+          ? ['lighthouse']
+          : tunnel
+            ? ['tunnel']
+            : medical
+              ? ['medical']
+              : routes
+      ).map((name) => [name, 2]),
     ]) {
       const result = await page.evaluate(
         async ({ route, preset }) => {
@@ -326,13 +381,22 @@ try {
             game.s.flags.push('log', 'office')
             w.sync(game.s.flags)
           }
+          if (route === 'cabin') {
+            game.s.flags.push('grid', 'radio', 'board', 'bridge', 'lin', 'mei')
+            w.sync(game.s.flags)
+          }
           if (dock) game.s.pos = { x: 4, z: -45 }
           else game.s.torch = 1
           const info = e.renderer.info
           const render = (i, t, dt) => {
             const a = (t * Math.PI) / 5
             if (dock) game.s.yaw = i < 0 ? 0 : Math.sin(i * 0.069) * 0.48
-            else if (route === 'lighthouse') {
+            else if (route === 'cabin') {
+              const f = Math.min(t / 30, 1)
+              game.s.pos = { x: 132 + 0.2 * Math.sin(a), z: 12.6 - 23.45 * f }
+              game.s.yaw = Math.sin(a) * 0.6
+              game.s.pitch = -0.08
+            } else if (route === 'lighthouse') {
               if (t < 15) {
                 game.s.pos = { x: 73 + 0.55 * Math.sin(a), z: 5 - t * 1.06 }
                 game.s.yaw = Math.sin(a) * 0.23
@@ -452,7 +516,8 @@ try {
     !pier &&
     !medical &&
     !tunnel &&
-    !light
+    !light &&
+    !cabin
   ) {
     const variants = await page.evaluate(() => {
       for (const name of ['PharmacyGlass', 'PharmacyApron', 'FuseBay']) {
