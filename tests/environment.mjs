@@ -9,7 +9,8 @@ import { terminalViews } from './terminal.mjs'
 
 const terminal = process.argv.includes('--terminal')
 const waterfront = process.argv.includes('--waterfront')
-const folder = terminal ? '06C' : waterfront ? '06B' : '06A'
+const maintenance = process.argv.includes('--warehouse')
+const folder = maintenance ? '06D1' : terminal ? '06C' : waterfront ? '06B' : '06A'
 const stage = process.argv[2] ?? 'after'
 assert(/^[\w-]+$/.test(stage))
 const out = 'tests/results/' + folder + '-' + stage + '/'
@@ -117,27 +118,35 @@ try {
       navigation,
       JSON.parse(await readFile('tests/results/' + folder + '-before/navigation.json', 'utf8')),
     )
-  const poses = terminal
-    ? terminalViews
-    : waterfront
-      ? waterfrontViews
-      : {
-          ...areas,
-          '07-Tunnel': [132, 1.64, 60, 0, 0.02],
-          '08-Cabin': [132, 1.64, 12.6, 0, 0.02],
-          'warehouse-far': [-56, 1.64, 12, 0.26, -0.02],
-          'warehouse-mid': [-59.6, 1.64, 1.5, 0.09, -0.12],
-          'warehouse-near': [-58.79, 1.48, -1.62, 0.83, -0.21],
-          'warehouse-base': [-60.68, 1.26, -1.64, -0.39, -0.64],
-          'pharmacy-far': [71, 1.64, 61, 0.07, 0.06],
-          'pharmacy-mid': [69, 1.64, 50, -0.22, 0.03],
-          'pharmacy-near': [71.25, 1.64, 45.65, -0.89, 0.12],
-          'pharmacy-road': [72.25, 1.64, 48.8, 0.58, -0.45],
-          'pharmacy-inside': [74, 1.64, 42.25, 2.65, 0.06],
-        }
+  const poses = maintenance
+    ? {
+        door: [-56, 1.64, 21.8, -0.13, -0.08],
+        desk: [-52.56, 1.64, 18.43, -0.79, -0.21],
+        racks: [-53.4, 1.64, 10, 0.52, -0.04],
+        bay: [-59, 1.64, 2.1, 0.18, -0.12],
+        panel: [-60.68, 1.55, -1.34, -0.36, -0.26],
+      }
+    : terminal
+      ? terminalViews
+      : waterfront
+        ? waterfrontViews
+        : {
+            ...areas,
+            '07-Tunnel': [132, 1.64, 60, 0, 0.02],
+            '08-Cabin': [132, 1.64, 12.6, 0, 0.02],
+            'warehouse-far': [-56, 1.64, 12, 0.26, -0.02],
+            'warehouse-mid': [-59.6, 1.64, 1.5, 0.09, -0.12],
+            'warehouse-near': [-58.79, 1.48, -1.62, 0.83, -0.21],
+            'warehouse-base': [-60.68, 1.26, -1.64, -0.39, -0.64],
+            'pharmacy-far': [71, 1.64, 61, 0.07, 0.06],
+            'pharmacy-mid': [69, 1.64, 50, -0.22, 0.03],
+            'pharmacy-near': [71.25, 1.64, 45.65, -0.89, 0.12],
+            'pharmacy-road': [72.25, 1.64, 48.8, 0.58, -0.45],
+            'pharmacy-inside': [74, 1.64, 42.25, 2.65, 0.06],
+          }
   const shots = {}
   for (const [name, pose] of Object.entries(poses)) {
-    const sample = terminal || waterfront || /^(warehouse|pharmacy)/.test(name)
+    const sample = maintenance || terminal || waterfront || /^(warehouse|pharmacy)/.test(name)
     for (const [preset, torch] of sample
       ? [
           [2, 1.55],
@@ -194,11 +203,13 @@ try {
       ['dock', 1],
       ['dock', 2],
       ['dock', 3],
-      ...(terminal
-        ? ['hall', 'office']
-        : waterfront
-          ? ['street', 'pharmacy', 'interior']
-          : ['warehouse', 'pharmacy']
+      ...(maintenance
+        ? ['maintenance']
+        : terminal
+          ? ['hall', 'office']
+          : waterfront
+            ? ['street', 'pharmacy', 'interior']
+            : ['warehouse', 'pharmacy']
       ).map((name) => [name, 2]),
     ]) {
       const result = await page.evaluate(
@@ -221,7 +232,13 @@ try {
           const render = (i, t, dt) => {
             const a = (t * Math.PI) / 5
             if (dock) game.s.yaw = i < 0 ? 0 : Math.sin(i * 0.069) * 0.48
-            else if (route === 'hall') {
+            else if (route === 'maintenance') {
+              // Cross the receiving lane, walk past the truck, turn towards the panel.
+              const t = (1 - Math.cos(a / 3)) / 2
+              game.s.pos = { x: -56 + 3 * Math.sin(t * Math.PI) - 4 * t ** 4, z: 21 - 22 * t }
+              game.s.yaw = -0.5 + 1.2 * Math.sin(t * 2.65)
+              game.s.pitch = -0.13
+            } else if (route === 'hall') {
               game.s.pos = { x: 0, z: 61.5 + 8.5 * Math.cos(a) }
               game.s.yaw = 1.28 * Math.sin(a)
               game.s.pitch = 0.06
@@ -289,7 +306,7 @@ try {
       await save('metrics', metrics)
     }
   if (waterfront && stage !== 'before') await save('walk', await checkWaterfront(page, out))
-  if (stage !== 'before' && !waterfront && !terminal) {
+  if (stage !== 'before' && !waterfront && !terminal && !maintenance) {
     const variants = await page.evaluate(() => {
       for (const name of ['PharmacyGlass', 'PharmacyApron', 'FuseBay']) {
         const mesh = w.group.getObjectByName(name)

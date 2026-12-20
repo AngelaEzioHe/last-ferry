@@ -64,8 +64,8 @@ export function details(w: World) {
     }
   }
   line(-61, 4, -46, 7, 7.66, 2.41, 2)
-  w.sign('09   /   DRY STORAGE', -49.9, 4.28, -4.803, 9.1, 1.6)
-  w.sign('←    PUMP  A', -61, 3, -4.801, 5, 0.8, 0, '#d1a541')
+  w.sign('09   /   干货区   DRY STORAGE', -49.9, 4.28, -4.803, 9.1, 1.6)
+  w.sign('西泵站   WEST PUMP   →', -60.5, 4.37, -4.431, 4.86, 0.8, 0, '#d1a541')
   w.sign('I HEAR YOU, QING.', -62.3, 1.59, 20.71, 5.72, 0.7, Math.PI, '#cda989', '#352927', true)
   for (const z of [33, 43, 53]) {
     for (const s of [-1, 1]) {

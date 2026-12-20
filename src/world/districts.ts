@@ -1,3 +1,4 @@
+import { dressWarehouse } from './warehouse'
 import { pharmacyFront, switchboard, districtMaterials, type DistrictMaterials } from './surfaces'
 import { dressTerminal } from './terminal'
 import { waterfront } from './waterfront'
@@ -176,7 +177,7 @@ function street(w: World, materials: DistrictMaterials) {
 }
 function industrial(w: World, materials: DistrictMaterials) {
   w.room(-56, 8, 30, 26, 8.1, '425657', true)
-  for (const x of [-63.5, -48.5]) for (const z of [-4.68, 8, 20.57]) w.prop('WarehouseBay', x, z, 0, rust)
+  for (const x of [-63.5, -48.5]) for (const z of [-4.68, 20.57]) w.prop('WarehouseBay', x, z, 0, rust)
   w.sign('09   维修仓库   MAINTENANCE', -56, 6.2, 21.29, 18, 1.49)
   for (const x of [-65, -47])
     for (const z of [2, 12]) {
@@ -192,6 +193,7 @@ function industrial(w: World, materials: DistrictMaterials) {
   w.cache('supply', -69, 16, 'Locker')
   w.prop('Locker', -43, 7, -half, '', 0, true, 1, 'hide3')
   w.site('hide3', 'hide', '工装柜|Coat locker', -43, 7)
+  dressWarehouse(w, materials)
   for (const [i, x] of [-79, -34, -27, -19].entries())
     for (const z of [-7, 14, 31]) {
       if (x === -19 && z !== 31) continue
