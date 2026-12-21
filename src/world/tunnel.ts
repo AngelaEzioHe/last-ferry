@@ -195,8 +195,8 @@ export function buildTunnel(w: World, materials: DistrictMaterials) {
         1,
       )
     }
-    for (const d of [2.8, 6.7])
-      print.add(id === '01' ? 'eastArrow' : 'westArrow', center, 0.098, z + dir * d, 1.34, 1.55, yaw, -half)
+    // Keep the exit arrow between its gate and the arrival point from above.
+    print.add(id === '01' ? 'eastArrow' : 'westArrow', center, 0.098, z + dir * 1.4, 1.34, 1.55, yaw, -half)
   }
 
   // Keep the original reading spot. The wall gauge is a historical mark on the dry side.

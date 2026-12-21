@@ -297,8 +297,21 @@ export function buildMeridian(w: World) {
     }
   }
   for (const [x, z] of luggage) w.prop('Suitcase', x, z, 0.39, '765b46', 0.09)
-  w.sign('← 名册   /   CREW LEDGER', 131.43, 2.82, 9.72, 3.22, 0.49, 0, '#efe0be', '#24414a')
-  for (const s of [-1, 1]) w.box(131.43 + 1.38 * s, 3.59, 9.71, 0.03, 1.16, 0.031, iron)
+  // The face guides passengers from the gangway. The return aisle has its own quay sign.
+  const ledgerSign = w.sign(
+    '← 名册   /   CREW LEDGER',
+    131.43,
+    2.82,
+    9.72,
+    3.22,
+    0.49,
+    0,
+    '#efe0be',
+    '#24414a',
+  )
+  ledgerSign.material.side = T.FrontSide
+  w.box(131.43, 2.82, 9.678, 3.24, 0.51, 0.072, iron)
+  for (const s of [-1, 1]) w.box(131.43 + 1.38 * s, 3.59, 9.678, 0.03, 1.16, 0.031, iron)
   w.door('bridge', '驾驶室门|Bridge door', center, -7)
   w.sign('驾驶室   /   BRIDGE', center, 3.41, -6.804, 6.21, 0.77, 0, '#d7ece4', '#214a47')
   w.note('ledger', '乘员名册|Crew ledger', ledger.x, ledger.z, half)

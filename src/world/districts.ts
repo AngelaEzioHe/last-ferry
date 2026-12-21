@@ -348,7 +348,7 @@ function harbor(w: World, materials: DistrictMaterials) {
       light.material.color.setHex(on ? 0x38eebb : alert)
       diesel.position.x = x + (on ? 0.007 * Math.sin(t * 26) : 0)
     })
-    w.sign(x < 0 ? 'A    WEST' : 'B    EAST', x, 2.79, z - 1.26, 4.21, 0.84)
+    w.sign(x < 0 ? 'A   西泵站 / WEST PUMP' : 'B   东泵站 / EAST PUMP', x, 2.79, z - 1.26, 4.21, 0.84)
     for (const s of [-1, 1]) w.box(x + s * 1.88, 1.24, z - 1.26, 0.11, 2.48, 0.1, iron)
     w.lamp(x, 3.26, z + 0.94, 0x43ffc3, 14, id, 4)
     w.prop('Tank', x - 6, z - 1)
