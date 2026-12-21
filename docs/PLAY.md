@@ -43,7 +43,7 @@ Menus and conversations freeze the clock. Take your time reading the map and rec
 - The flashlight and pulse share a battery. A normal pulse spends nine charge, interrupts visible infected within eight metres and draws others toward the noise. The heavy worker and the mutation recover faster. Fit two circuit boards from the pack to shorten recovery. A locked customs annex holds another upgrade.
 - Dim your light, turn corners and crouch to break pursuit. Lockers marked for hiding provide cover. A Listener follows sound particularly well. Fog reduces sight range. Pump repairs make noise and return some battery charge.
 - Supplies take one slot each. If the pack is full the cache stays available. Progress items and the ten archive entries use separate storage. A run varies supplies, the nurse’s request, patrols, codes, weather timing and the service gate. Necessary quest components have fixed locations.
-- Use the chart to track tasks. The diamond points toward the destination in a straight line. Walls still matter. Passage markers connect separate map levels. You can return to shore from the aft end of the ferry until you confirm departure at the bridge.
+- Use the chart to track tasks. The diamond follows the target in view, and an arrow at the edge shows which way to turn. The distance is measured in a straight line. Passage markers connect separate map levels. You can return to shore from the aft end of the ferry until you confirm departure at the bridge.
 
 <details>
 <summary>Route and ending spoilers</summary>

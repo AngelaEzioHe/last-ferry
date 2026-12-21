@@ -73,7 +73,6 @@ nav,
 #timer,
 #vitals > div,
 #ability > div,
-.marker,
 #use,
 button,
 label {
@@ -394,35 +393,44 @@ input[type='checkbox'] {
   box-shadow: 0 0 4px #000;
 }
 .marker {
-  flex-flow: column;
-  gap: 8px;
-  color: #ffe6ae;
-}
-.marker b {
-  border: 1.5px solid var(--yellow);
-  transform: rotate(45deg);
-  width: 26px;
-  height: 26px;
-  background: #0b121bcc;
-}
-.marker span {
-  transform: rotate(-45deg);
   display: grid;
   place-items: center;
-  height: 100%;
-  font-size: 14px;
-  letter-spacing: 0;
+  width: 24px;
+  height: 24px;
+  color: #ffe6ae;
+}
+.marker i {
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid currentColor;
+  border-radius: 2px;
+  transform: rotate(45deg);
+  box-shadow:
+    0 0 0 1px #08121a,
+    0 1px 5px #000a;
+}
+.marker svg,
+.marker-edge i {
+  display: none;
+}
+.marker-edge svg {
+  display: block;
+  transform: rotate(var(--bearing));
+  filter: drop-shadow(0 0 2px #000) drop-shadow(0 1px 2px #000);
 }
 .marker small {
-  font-size: 10px;
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 5px;
+  border-radius: 3px;
+  background: #08121ad9;
+  font-size: 11px;
   white-space: nowrap;
-  letter-spacing: 0.09em;
-}
-#pin2 b {
-  border-color: #6dffdb;
-}
-#pin2 {
-  color: #90ffda;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  text-transform: none;
 }
 #use,
 #hint {

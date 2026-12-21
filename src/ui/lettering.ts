@@ -15,6 +15,7 @@ const icons: Record<string, string> = {
   pulse: '<path d="M1 12h5l3-9 5 18 3-9h6"/>',
   cross: '<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z" fill="currentColor"/>',
   pause: '<path d="M7 4h3v16H7zM14 4h3v16h-3z" fill="currentColor"/>',
+  bearing: '<path d="m9 6 6 6-6 6"/>',
 }
 export const icon = (id: string) =>
   `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${icons[id]}</svg>`

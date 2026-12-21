@@ -1,8 +1,9 @@
+import { Vector3 } from 'three'
 import { inspectItem } from '../graphics/models'
 import type { Game } from '../gameplay/game'
 import { icon, el, createTitle, formatTime } from './lettering'
 import { chart } from './map'
-import { area, distance, sites, zone } from '../world/layout'
+import { area, distance, elevation, sites, zone, type Pos, type Site } from '../world/layout'
 import {
   levels,
   times,
@@ -69,6 +70,7 @@ export function loading(n: number) {
     '%</small></div>'
 }
 export class UI {
+  private waypointPoint = new Vector3()
   panel = ''
   id = ''
   selection = ''
@@ -91,7 +93,7 @@ export class UI {
   <div id="vitals"><div>${icon('cross')}<strong id="hp"></strong><span id="stance"></span></div><div class="bar"><i id="health"></i></div><div class="bar thin"><i id="energy"></i></div></div>
   <div id="ability"><div id="battery"></div><div>${icon('pulse')}<span id="charge"></span></div><div class="bar"><i id="power"></i></div></div>
   <div id="reticle"></div><div id="use" hidden><div id="prompt"></div><div class="bar"><i id="progress"></i></div></div>
-  <div id="hint"></div><div class="marker" id="pin"><b><span>◆</span></b><small></small></div>
+  <div id="hint"></div><div class="marker" id="pin" aria-hidden="true" hidden><i></i>${icon('bearing')}<small></small></div>
   </div><div id="veil" hidden><section id="sheet"></section></div>`
     el('pause').onclick = () => game.pause()
   }
@@ -514,6 +516,37 @@ export class UI {
         }
       }
   }
+  private waypoint(target: Site, custom: Pos | null) {
+    const g = this.game,
+      s = g.s,
+      p = custom ?? target,
+      d = distance(p, s.pos),
+      pin = el('pin')
+    pin.hidden = !g.settings.assist || !!s.hide || d < 1.06 || (!custom && g.current === target)
+    if (pin.hidden) return
+
+    const camera = g.e.camera,
+      height = custom ? elevation(p.x, p.z) + 0.1 : target.y
+    const point = this.waypointPoint.set(p.x, height, p.z).applyMatrix4(camera.matrixWorldInverse)
+    const angle = Math.atan2(p.x - s.pos.x, s.pos.z - p.z) + s.yaw
+    if (point.z >= -camera.near && Math.cos(angle) < 0) {
+      // Use the shorter horizontal turn for a target behind the player.
+      point.set(Math.sin(angle) < 0 ? -1 : 1, 0, 0)
+    } else {
+      // Keep vertical directions stable when looking steeply away from a nearby target.
+      point.z = Math.min(point.z, -camera.near)
+      point.applyMatrix4(camera.projectionMatrix)
+    }
+    const { x, y } = point
+    const edge = Math.max(1, Math.abs(x) / 0.88, Math.abs(y) / 0.68)
+    pin.classList.toggle('marker-edge', edge > 1)
+    pin.style.left = (1 + x / edge) * 50 + '%'
+    pin.style.top = (1 - y / edge) * 50 + '%'
+    if (edge > 1) pin.style.setProperty('--bearing', Math.atan2(-y, x * camera.aspect) + 'rad')
+    const label = pin.querySelector('small')!
+    const metres = Math.ceil(d) + ' m'
+    if (label.textContent !== metres) label.textContent = metres
+  }
   hud() {
     const g = this.game,
       s = g.s,
@@ -522,10 +555,10 @@ export class UI {
       if (el(id).textContent !== v) el(id).textContent = v
     }
     const target = route(s),
-      p = s.pin && zone(s.pin) === zone(s.pos) ? s.pin : target
+      custom = s.pin && zone(s.pin) === zone(s.pos) ? s.pin : null
     el('slats').hidden = !s.hide
     put('phase', t(area(s.pos)) + '  /  ' + t(weather[g.weather]))
-    put('goal', p === target ? t(tasks[target.id] ?? target.name) : t('自定标记|Custom waypoint'))
+    put('goal', custom ? t('自定标记|Custom waypoint') : t(tasks[target.id] ?? target.name))
     put('guide', t('M 地图　 J 任务　 I 背包|M Map    J Journal    I Pack'))
     put('clock', formatTime(left(s)))
     el('timer').style.color = left(s) < 121 ? '#ff7754' : ''
@@ -546,15 +579,7 @@ export class UI {
     bar('energy', s.stamina)
     bar('power', 100 - (s.cooldown * 100) / (has(s, 'mod') ? 6 : 10))
     el('damage').style.opacity = String(g.kick + (s.hp < 30 ? 0.23 : 0))
-    const d = distance(p, s.pos),
-      angle = Math.atan2(p.x - s.pos.x, s.pos.z - p.z) + s.yaw
-    const a = Math.atan2(Math.sin(angle), Math.cos(angle)),
-      pin = el('pin')
-    pin.hidden = !g.settings.assist || !!s.hide || d < 1.06 || (d < 2.66 && g.current === target)
-    pin.style.left = 50 + Math.min(44, Math.max(-44, a * 46)) + '%'
-    pin.style.top = '27%'
-    pin.querySelector('span')!.textContent = Math.abs(a) > 0.9 ? (a < 0 ? '‹' : '›') : '◆'
-    pin.querySelector('small')!.textContent = Math.ceil(d) + ' m'
+    this.waypoint(target, custom)
     const site = g.current
     el('use').hidden = !site
     if (site) {
