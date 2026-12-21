@@ -93,13 +93,9 @@ npm run dev
 ## 版本与计划
 
 - **当前网页版**　[GitHub Pages](https://angelaeziohe.github.io/last-ferry/) 支持直接游玩。网页和单文件下载分开发布。
+- **[v2.2.0 · Living Harbor](https://github.com/AngelaEzioHe/last-ferry/releases/tag/v2.2.0)**　翻新全港环境、材质和中英双语导视。任务标记跟随场景中的交互点，转出视野后在屏幕边缘指示方向。
+- **[v2.1.0 · Immersion Update](https://github.com/AngelaEzioHe/last-ferry/releases/tag/v2.1.0)**　加入第一人称手臂、手持手电和开发调试面板，重制[潮汐便利店](docs/TIDE-MART.md)。
 - **[v2.0.0](https://github.com/AngelaEzioHe/last-ferry/releases/tag/v2.0.0) · 2026-12-13**　首次公开发布。包含双语界面、七个区域、五类感染者、四种结局和单文件离线版。
-
-**后续计划**（尚未发布）
-
-1. 添加场景调试面板，用固定机位复现画面问题。
-2. 第一人称手臂与手电已在本地版本实现。按 F 切换亮度，靠近并看向物品后长按 E，松开即可收手。设置中可关闭「显示第一人称手臂」。
-3. 本地版已重制[潮汐便利店](docs/TIDE-MART.md)。从门口翻倒的购物篮，到柜台未取的零钱，再到右后方亮着的备件柜，可以沿途查看撤离痕迹。
 
 ## 参与和许可
 

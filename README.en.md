@@ -93,13 +93,9 @@ Open [http://127.0.0.1:5173/](http://127.0.0.1:5173/). If you downloaded the sou
 ## Releases and roadmap
 
 - **Web edition**  Play directly on [GitHub Pages](https://angelaeziohe.github.io/last-ferry/). Web deployments and offline downloads ship separately.
+- **[v2.2.0 · Living Harbor](https://github.com/AngelaEzioHe/last-ferry/releases/tag/v2.2.0)**  Updated scenery, materials and bilingual signs across the harbor. Waypoints follow interaction points on screen and show a direction arrow at the edge when you look away.
+- **[v2.1.0 · Immersion Update](https://github.com/AngelaEzioHe/last-ferry/releases/tag/v2.1.0)**  Added first-person arms, a handheld flashlight and a development overlay. Rebuilt [Tide Mart](docs/TIDE-MART.md).
 - **[v2.0.0](https://github.com/AngelaEzioHe/last-ferry/releases/tag/v2.0.0) · December 13, 2026**  First public release, with two languages, seven districts, five infected types, four endings and single-file offline play.
-
-**On the roadmap** (unreleased)
-
-1. Add a debug panel with fixed cameras to reproduce rendering issues.
-2. First-person arms and a handheld flashlight are in the local build. Press F to switch modes. Look at a nearby item and hold E to reach, then release to withdraw. Disable **Show first-person arms** in Settings to hide them.
-3. The local build includes the [Tide Mart scene](docs/TIDE-MART.md). Follow the wet tracks past a dropped basket and an abandoned checkout to the lit spare parts cabinet.
 
 ## Contributing and license
 
