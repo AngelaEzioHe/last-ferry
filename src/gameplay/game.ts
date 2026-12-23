@@ -5,7 +5,19 @@ import { World } from '../world/world'
 import { harbor } from '../world/harbor'
 import { storm } from '../graphics/storm'
 import { Worker, population } from './infected'
-import { area, blocked, clear, distance, elevation, indoors, sites, zone, type Site } from '../world/layout'
+import {
+  area,
+  blocked,
+  clear,
+  distance,
+  elevation,
+  indoors,
+  sites,
+  zone,
+  type Pos,
+  type Site,
+} from '../world/layout'
+import type { NoiseSource, TrackingCue } from './tracking'
 import { Sound } from '../audio/audio'
 import { createRun, duration, has, left, locked, mark, messages, possible, take, type Run } from './quest'
 import { consume, type Item } from './inventory'
@@ -49,6 +61,8 @@ export class Game {
   weather = 0
   rainfall = 1
   noise = 0
+  trackingCue?: { cue: TrackingCue; until: number }
+  private trackingCueAt = 0
   departure = 0
   shot = false
   frames = 0
@@ -117,6 +131,8 @@ export class Game {
     this.s.immune = restore ? 4 : 0
     this.velocity.set(0, 0)
     this.stride = this.foot = this.pressure = this.flash = this.kick = this.departure = 0
+    this.trackingCue = undefined
+    this.trackingCueAt = 0
     this.lastSave = this.s.elapsed
     this.tired = false
     this.current = undefined
@@ -282,13 +298,16 @@ export class Game {
     s.stats.pulses++
     this.flash = 1
     this.sound.pulse()
+    this.emitSound('pulse', 19)
     for (const w of this.workers) {
-      w.hear(s.pos, 19)
       if (distance(s.pos, w.pos) < (upgraded ? 12 : 8) && clear(s.pos.x, s.pos.z, w.pos.x, w.pos.z, 0.08)) {
         w.stun = (upgraded ? 5.8 : 3.8) * (w.type === 2 || w.type === 4 ? 0.56 : 1)
         w.attack = 0
       }
     }
+  }
+  private emitSound(source: NoiseSource, range: number, origin: Pos = this.s.pos) {
+    for (const worker of this.workers) worker.hear(this.s.pos, range, source, this.s.elapsed, origin)
   }
   hurt(n: number) {
     if (this.s.immune > 0 || this.state !== 'running') return
@@ -320,16 +339,19 @@ export class Game {
   }
   complete(id: string) {
     const s = this.s
+    const first = !has(s, id)
     if (id === 'rear' && s.track === 'front') s.track = ''
     mark(s, id)
     this.world.sync(s.flags)
     if (['grid', 'array', 'west', 'east', 'radio', 'tape'].includes(id)) {
-      this.sound.power()
-      if (['west', 'east', 'grid', 'array'].includes(id)) {
-        s.battery = Math.min(100, s.battery + 28)
-        s.cooldown = 0
+      if (first) {
+        this.sound.power()
+        if (['west', 'east', 'grid', 'array'].includes(id)) {
+          s.battery = Math.min(100, s.battery + 28)
+          s.cooldown = 0
+        }
+        this.emitSound(id === 'west' || id === 'east' ? 'pump' : 'equipment', 23, sites[id])
       }
-      for (const w of this.workers) w.hear(s.pos, 23)
     } else {
       this.sound.tone(166, 83, 0.24, 0.12)
       this.sound.noise(586, 0.22, 0.32)
@@ -446,6 +468,7 @@ export class Game {
     this.stride += dist * 2.28
     if (this.foot > (run ? 1.55 : 1.24)) {
       this.foot = 0
+      if (!s.hide) this.emitSound('footstep', run ? 14 : s.crouch ? 1.16 : 5)
       if (!s.crouch) this.sound.step(!!run, zone(p) || elevation(p.x, p.z) > 0 ? 2 : indoors(p) ? 1 : 0)
     }
     const pick = this.nearby()
@@ -483,6 +506,8 @@ export class Game {
     if (this.state !== 'running') return
     this.weather = Math.floor((s.elapsed + s.weather * 19) / 87) % 4
     let tension = 0
+    let signal: { cue: TrackingCue; worker: Worker } | undefined
+    let signalDistance = 16
     for (const w of this.workers) {
       w.update(
         dt,
@@ -494,6 +519,21 @@ export class Game {
         this.weather === 2 ? 0.63 : 1,
       )
       if (w.state === 'pursue') tension = Math.max(tension, 1 - distance(s.pos, w.pos) / 19)
+      const cue = w.tracking?.takeCue()
+      if (cue && w.body.visible && !w.stun && s.elapsed >= this.trackingCueAt) {
+        const d = distance(s.pos, w.pos)
+        if (d < signalDistance && (d < 10 || clear(s.pos.x, s.pos.z, w.pos.x, w.pos.z, 0.08))) {
+          signal = { cue, worker: w }
+          signalDistance = d
+        }
+      }
+    }
+    if (signal) {
+      const { cue, worker } = signal
+      const angle = Math.atan2(s.pos.x - worker.pos.x, s.pos.z - worker.pos.z)
+      this.sound.tracking(cue, signalDistance, -Math.sin(angle + s.yaw))
+      this.trackingCue = { cue, until: s.elapsed + 2.6 }
+      this.trackingCueAt = s.elapsed + 1.2
     }
     this.pressure = tension
     if (s.elapsed - this.lastSave > 26 && tension < 0.47 && !s.hide && s.hp > 20 && left(s) > 45) this.save()

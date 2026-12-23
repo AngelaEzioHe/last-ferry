@@ -50,6 +50,7 @@
 
 - **Can you spare a detour?** You have 18 minutes on Story, 15 on Survival and 12 on Nightmare. Repair both pumps in either order and restore contact at White Reef lighthouse. The clock stops while you read the map or talk to someone.
 - **How much light can you afford?** Each pulse buys you time but draws other infected to the noise. It also drains the battery you need for your flashlight.
+- **How do you shake a pursuit?** A Deckhand checks the pump when it starts, giving you time to slip away. A Listener checks where it heard your footfall, so crouch behind cover and leave the last noisy spot. Bloom searches where it last saw you. Dim the light, turn a corner and take another exit or hide in a locker. Tracking sounds have captions.
 - **Who gets aboard?** Ten documents lie scattered across seven districts. The people you help and the evidence you bring to Pier 04 shape four possible endings.
 
 [Browse the full gallery, map and pack](screenshots/README.md) · [Player guide with optional spoiler walkthrough](docs/PLAY.md)

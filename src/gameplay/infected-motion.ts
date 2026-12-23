@@ -18,7 +18,6 @@ interface ActorPose {
   id: number
   stride: number
   yaw: number
-  turn: number
   attack: number
   stun: number
   state: string
@@ -76,8 +75,8 @@ export class InfectedMotion {
     this.turning = this.looking = this.effort = this.pursuit = this.strike = this.stagger = this.pelvis = 0
   }
 
-  pose(actor: ActorPose, time: number, distance: number, dt: number, groundWeight: number) {
-    const { body, parts, type, yaw, turn, stride } = actor
+  pose(actor: ActorPose, time: number, distance: number, dt: number, groundWeight: number, look: number) {
+    const { body, parts, type, yaw, stride } = actor
     const { x, z } = body.position
     const gap = Math.hypot(x - this.lastX, z - this.lastZ)
     const wasTracking = this.initialized && gap < Math.max(0.75, dt * 7)
@@ -92,7 +91,7 @@ export class InfectedMotion {
     if (!wasTracking) this.planted = false
 
     this.turning = damp(this.turning, omega / 4.4, 11, dt)
-    this.looking = damp(this.looking, Math.sin(turn) * 0.56, 10, dt)
+    this.looking = damp(this.looking, Math.sin(look) * 0.56, 10, dt)
     this.effort = damp(this.effort, clamp(dt > 0 ? distance / dt / 2.12 : 0, 0, 1), 13, dt)
     this.pursuit = damp(this.pursuit, actor.state === 'pursue' ? 1 : 0, 7, dt)
     // Contact remains at 1.29 on the gameplay timer. The visual envelope

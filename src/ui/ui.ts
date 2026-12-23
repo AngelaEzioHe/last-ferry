@@ -21,6 +21,13 @@ import {
 } from '../gameplay/quest'
 import { capacity, stock, items, type Item } from '../gameplay/inventory'
 import { saved, type Settings } from '../gameplay/save'
+import type { TrackingCue } from '../gameplay/tracking'
+
+const trackingCaptions: Record<TrackingCue, string> = {
+  pump: '甲板工低吼，转向泵机声|Deckhand grunts and turns toward the pump',
+  listen: '听者短鸣，正在查找脚步声|Listener chirps and checks the footsteps',
+  search: '变异体拖长吼声，搜查最后目击点|Bloom growls and searches where it last saw you',
+}
 const controls = [
   ['移动 / 冲刺|Move / Sprint', 'W A S D  ·  Shift'],
   ['视角|Look', '鼠标或拖动 / 方向键|Mouse or drag / Arrows'],
@@ -93,7 +100,8 @@ export class UI {
   <div id="vitals"><div>${icon('cross')}<strong id="hp"></strong><span id="stance"></span></div><div class="bar"><i id="health"></i></div><div class="bar thin"><i id="energy"></i></div></div>
   <div id="ability"><div id="battery"></div><div>${icon('pulse')}<span id="charge"></span></div><div class="bar"><i id="power"></i></div></div>
   <div id="reticle"></div><div id="use" hidden><div id="prompt"></div><div class="bar"><i id="progress"></i></div></div>
-  <div id="hint"></div><div class="marker" id="pin" aria-hidden="true" hidden><i></i>${icon('bearing')}<small></small></div>
+  <div id="captions"><div id="tracking-cue" role="status"></div><div id="hint"></div></div>
+  <div class="marker" id="pin" aria-hidden="true" hidden><i></i>${icon('bearing')}<small></small></div>
   </div><div id="veil" hidden><section id="sheet"></section></div>`
     el('pause').onclick = () => game.pause()
   }
@@ -587,5 +595,7 @@ export class UI {
       bar('progress', 100 * g.progress)
     }
     put('hint', g.noticeTime > 0 ? t(g.notice) : '')
+    const cue = g.trackingCue
+    put('tracking-cue', cue && cue.until > s.elapsed ? t(trackingCaptions[cue.cue]) : '')
   }
 }

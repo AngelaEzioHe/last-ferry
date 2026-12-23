@@ -1,4 +1,6 @@
 // Web Audio only. All transients and ambient sounds share a generated noise source.
+import type { TrackingCue } from '../gameplay/tracking'
+
 export class Sound {
   rain?: GainNode
   verb?: GainNode
@@ -171,6 +173,19 @@ export class Sound {
     this.tone(f, f * 0.45, 1.76, 0.057 * a, 'sawtooth', 0, 0.17, pan)
     this.tone(f * 1.13, f * 0.83, 1.41, 0.14 * a, 'triangle', 0.16, 0.14, pan)
     this.noise(f * 3, 0.16 * a, 1.17)
+  }
+  tracking(cue: TrackingCue, distance: number, pan: number) {
+    const volume = Math.min(1, 5 / Math.max(1, distance))
+    if (cue === 'pump') {
+      this.tone(106, 72, 0.31, volume * 0.089, 'triangle', 0, 0.045, pan)
+      this.tone(83, 52, 0.42, volume * 0.08, 'triangle', 0.22, 0.05, pan)
+    } else if (cue === 'listen') {
+      this.tone(318, 425, 0.11, volume * 0.08, 'triangle', 0, 0.016, pan)
+      this.tone(424, 305, 0.17, volume * 0.07, 'triangle', 0.14, 0.025, pan)
+    } else {
+      this.tone(76, 51, 0.62, volume * 0.095, 'sawtooth', 0, 0.15, pan)
+      this.tone(118, 77, 0.54, volume * 0.076, 'triangle', 0.24, 0.15, pan)
+    }
   }
   radio() {
     this.noise(2345, 0.114, 1.84)

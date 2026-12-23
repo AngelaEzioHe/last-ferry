@@ -41,7 +41,10 @@ Menus and conversations freeze the clock. Take your time reading the map and rec
 
 - The white line shows health. The thinner line below it tracks stamina. Rations reduce sprint fatigue for 90 seconds. Water restores stamina. Reserve a supply if a survivor asks for it.
 - The flashlight and pulse share a battery. A normal pulse spends nine charge, interrupts visible infected within eight metres and draws others toward the noise. The heavy worker and the mutation recover faster. Fit two circuit boards from the pack to shorten recovery. A locked customs annex holds another upgrade.
-- Dim your light, turn corners and crouch to break pursuit. Lockers marked for hiding provide cover. A Listener follows sound particularly well. Fog reduces sight range. Pump repairs make noise and return some battery charge.
+- Dim your light, turn corners and crouch to break pursuit. Lockers marked for hiding provide cover. Fog reduces sight range. Pump repairs return some battery charge.
+- A **Deckhand** investigates a pump when it starts. Leave its approach clear and slip away while it checks the machinery. The running hum is only ambience.
+- A **Listener** checks the place it heard your footfall. Sprinting carries farther, even through walls. Crouch or stop behind cover, then leave the last noisy spot before it arrives.
+- **Bloom** watches a longer stretch of corridor and searches around the last place it saw you. Switch off the flashlight, break line of sight and hide or take a different exit. Nearby tracking sounds have captions even with audio muted.
 - Supplies take one slot each. If the pack is full the cache stays available. Progress items and the ten archive entries use separate storage. A run varies supplies, the nurse’s request, patrols, codes, weather timing and the service gate. Necessary quest components have fixed locations.
 - Use the chart to track tasks. The diamond follows the target in view, and an arrow at the edge shows which way to turn. The distance is measured in a straight line. Passage markers connect separate map levels. You can return to shore from the aft end of the ferry until you confirm departure at the bridge.
 

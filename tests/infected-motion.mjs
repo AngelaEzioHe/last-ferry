@@ -7,7 +7,9 @@ import { chromium } from 'playwright'
 
 const stage = process.argv[2]
 assert(['before', 'after'].includes(stage))
-const folder = 'tests/results/07B2'
+const benchmark = process.argv.find((arg) => arg.startsWith('--benchmark='))?.slice(12)
+if (benchmark) assert(/^07[A-Z0-9]+$/.test(benchmark), 'Use a task number for the benchmark folder')
+const folder = 'tests/results/' + (benchmark || '07B2')
 const out = folder + '/' + stage
 await mkdir(out, { recursive: true })
 const browser = await chromium.launch({
@@ -147,7 +149,7 @@ try {
   })
 
   const scenes = { stop: 2.8, ramp: 3.2, pulse: 5.2 }
-  if (!process.argv.includes('--no-video')) {
+  if (!benchmark && !process.argv.includes('--no-video')) {
     const encoder = spawn(
       'ffmpeg',
       [
@@ -199,7 +201,7 @@ try {
   if (process.argv.includes('--video-only')) process.exitCode = 0
   else await measure()
 
-  async function measure() {
+  async function measureScenarios() {
     const results = {}
     for (const hz of [30, 60, 120]) {
       results[hz] = await page.evaluate(
@@ -249,6 +251,11 @@ try {
       }
     }
 
+    return results
+  }
+
+  async function measure() {
+    const results = benchmark ? undefined : await measureScenarios()
     const performanceSamples = []
     for (const dock of [true, false]) {
       const result = await page.evaluate(async (dock) => {
@@ -321,7 +328,7 @@ try {
     }
 
     await writeFile(
-      out + '/metrics.json',
+      out + (benchmark ? '/performance.json' : '/metrics.json'),
       JSON.stringify(
         {
           ...metadata,

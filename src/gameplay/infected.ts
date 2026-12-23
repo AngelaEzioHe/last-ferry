@@ -6,6 +6,7 @@ import type { Run } from './quest'
 import type { Sound } from '../audio/audio'
 import { path } from '../world/path'
 import { InfectedMotion } from './infected-motion'
+import { Tracking, type NoiseSource } from './tracking'
 
 export const types = ['Deckhand', 'Sprinter', 'Rigger', 'Listener', 'Bloom']
 const starts = [
@@ -66,12 +67,14 @@ export class Worker {
   random = rng(1)
   type: number
   radius: number
+  readonly tracking?: Tracking
   constructor(
     e: Engine,
     public id: number,
   ) {
     this.type = id < 0 ? 0 : starts[id][0]
     const k = this.type
+    if (k === 0 || k === 3 || k === 4) this.tracking = new Tracking(k)
     this.radius = k === 2 || k === 4 ? 0.49 : 0.37
     this.body = infectedRig(types[k], e.metal, ['be711e', '7c3031', '87724a', '778984', '52384b'][k])
     this.body.traverse((o) => {
@@ -106,6 +109,7 @@ export class Worker {
     this.home = this.goal = this.target = { x: X, z: Z }
     this.strideDistance = this.animationAt = this.poseElapsed = 0
     this.motion.reset()
+    this.tracking?.reset()
     this.stun = this.memory = this.attack = this.delay = this.speed = 0
     this.state = 'patrol'
     this.stride = this.random() * 6
@@ -113,8 +117,13 @@ export class Worker {
     this.voice = 1 + this.random() * 4
     this.animate(0, 0, 0)
   }
-  hear(pos: Pos, range: number) {
+  hear(pos: Pos, range: number, source: NoiseSource = 'equipment', time = 0, origin = pos) {
+    if (this.tracking) {
+      this.tracking.hear(this, origin, range, source, time)
+      return
+    }
     if (
+      source === 'footstep' ||
       zone(pos) !== zone(this.pos) ||
       distance(pos, this.pos) > range * (this.type === 3 ? 1.75 : 1) ||
       this.state === 'pursue'
@@ -145,6 +154,11 @@ export class Worker {
       if (wasVisible) {
         this.strideDistance = this.animationAt = this.poseElapsed = 0
         this.motion.reset()
+        if (this.tracking && this.state !== 'patrol') {
+          this.tracking.reset()
+          this.tracking.returnHome(this)
+          this.delay = 0
+        }
       }
       return
     }
@@ -160,12 +174,17 @@ export class Worker {
       const los = d < 25 && clear(pos.x, pos.z, s.pos.x, s.pos.z, 0.1)
       const sight =
         (k === 3 ? 2.3 : k === 4 ? 19 : 13) * (s.crouch ? 0.55 : 1) * (1 + s.torch * 0.19) * visibility
-      const heard = noise * (k === 3 ? 2.25 : 1) * (los ? 1 : 0.53)
-      if (
-        !s.hide &&
-        los &&
-        (d < 1.95 || (d < sight && (Math.abs(this.turn) < 1.21 || this.state === 'pursue')) || d < heard)
-      ) {
+      const seen =
+        los && !s.hide && (d < 1.95 || (d < sight && (Math.abs(this.turn) < 1.21 || this.state === 'pursue')))
+      const heard = this.tracking ? 0 : noise * (los ? 1 : 0.53)
+      if (this.tracking) {
+        if (seen && !this.stun && this.state !== 'pursue') {
+          s.stats.alarms++
+          this.voice = 0
+        }
+        this.tracking.observe(this, seen && !this.stun ? s.pos : undefined, t)
+        if (this.state === 'patrol' && this.memory <= 0) this.patrol()
+      } else if (seen || (!s.hide && los && d < heard)) {
         this.goal = { ...s.pos }
         this.memory = k === 4 ? 11 : 5.6
         if (this.state !== 'pursue') {
@@ -183,23 +202,17 @@ export class Worker {
           this.goal = this.home
           this.memory = 8
         } else {
-          this.state = 'patrol'
-          this.memory = 5 + this.random() * 6
-          for (let i = 0; i < 9; i++) {
-            const a = this.random() * 6.28,
-              x = this.home.x + 5 * Math.sin(a),
-              z = this.home.z + 5 * Math.cos(a)
-            if (!blocked(x, z, 0.55)) {
-              this.goal = { x, z }
-              break
-            }
-          }
+          this.patrol()
         }
       }
       const g = this.goal
+      // A source can sit inside its own casing. Path to a reachable point
+      // beside it instead of trying to walk through the machine.
+      const reach = this.tracking && this.state === 'investigate' ? this.tracking.hearingReach : 1.26
       this.target = clear(pos.x, pos.z, g.x, g.z, this.radius)
         ? g
-        : (path(pos, g, this.radius, 1.26, 1450)[0] ?? this.home)
+        : (path(pos, g, this.radius, reach, 1450)[0] ??
+          (this.tracking && distance(pos, g) <= reach ? { x: pos.x, z: pos.z } : this.home))
     }
     const awake = this.state === 'pursue'
     if (d < 18 && this.voice <= 0 && !this.stun) {
@@ -212,7 +225,7 @@ export class Worker {
       this.yaw += T.MathUtils.clamp(delta, -dt * 4.4, dt * 4.4)
     const speed = awake
       ? [1.68, 3.61 + 0.83 * Math.sin(t * 3.72), 1.41, 2.83, 3.32][k] * [0.69, 0.96, 1.14][s.difficulty]
-      : this.state === 'investigate'
+      : this.state === 'investigate' || this.state === 'search'
         ? 1.38
         : 0.65
     this.speed = T.MathUtils.damp(
@@ -256,8 +269,27 @@ export class Worker {
   }
   animate(t: number, dist: number, dt = 1 / 60, groundWeight = 1) {
     this.stride += dist * [4.34, 4.91, 3.81, 4.17, 3.63][this.type]
-    this.motion.pose(this, t, dist, dt, groundWeight)
+    const looking =
+      !this.tracking || this.state === 'pursue'
+        ? this.turn
+        : this.state === 'investigate' || this.state === 'search'
+          ? Math.atan2(this.goal.x - this.pos.x, this.goal.z - this.pos.z) - this.yaw
+          : 0
+    this.motion.pose(this, t, dist, dt, groundWeight, looking)
     this.shadow.position.set(this.pos.x, elevation(this.pos.x, this.pos.z) + 0.105, this.pos.z)
+  }
+  private patrol() {
+    this.state = 'patrol'
+    this.memory = 5 + this.random() * 6
+    for (let i = 0; i < 9; i++) {
+      const a = this.random() * 6.28,
+        x = this.home.x + 5 * Math.sin(a),
+        z = this.home.z + 5 * Math.cos(a)
+      if (!blocked(x, z, 0.55)) {
+        this.goal = { x, z }
+        break
+      }
+    }
   }
 }
 export function population(e: Engine) {
