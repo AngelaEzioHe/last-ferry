@@ -5,6 +5,7 @@ import { distance, blocked, clear, elevation, zone, type Pos } from '../world/la
 import type { Run } from './quest'
 import type { Sound } from '../audio/audio'
 import { path } from '../world/path'
+import { InfectedMotion } from './infected-motion'
 
 export const types = ['Deckhand', 'Sprinter', 'Rigger', 'Listener', 'Bloom']
 const starts = [
@@ -47,6 +48,8 @@ export class Worker {
   )
   strideDistance = 0
   animationAt = 0
+  private poseElapsed = 0
+  private motion = new InfectedMotion()
   stun = 0
   attack = 0
   stride = 0
@@ -101,13 +104,14 @@ export class Worker {
     }
     this.pos.set(X, 0, Z)
     this.home = this.goal = this.target = { x: X, z: Z }
-    this.strideDistance = this.animationAt = 0
+    this.strideDistance = this.animationAt = this.poseElapsed = 0
+    this.motion.reset()
     this.stun = this.memory = this.attack = this.delay = this.speed = 0
     this.state = 'patrol'
     this.stride = this.random() * 6
     this.yaw = this.random() * 6
     this.voice = 1 + this.random() * 4
-    this.animate(0, 0)
+    this.animate(0, 0, 0)
   }
   hear(pos: Pos, range: number) {
     if (
@@ -134,9 +138,16 @@ export class Worker {
       d = distance(pos, s.pos),
       k = this.type,
       t = s.elapsed
+    const wasVisible = this.body.visible
     this.body.visible = this.shadow.visible = zone(s.pos) === zone(pos) && d < 52
     this.stun = Math.max(0, this.stun - dt)
-    if (!this.body.visible) return
+    if (!this.body.visible) {
+      if (wasVisible) {
+        this.strideDistance = this.animationAt = this.poseElapsed = 0
+        this.motion.reset()
+      }
+      return
+    }
     const old = this.attack
     this.attack = Math.max(0, this.attack - dt)
     this.memory -= dt
@@ -229,64 +240,24 @@ export class Worker {
     if (canHit && !this.attack) this.attack = 1.72
     if (canHit && old > 1.29 && this.attack <= 1.29) hurt([14, 13, 29, 16, 26][k])
     this.strideDistance += Math.hypot(pos.x - x, pos.z - z)
-    if (d < 28 || t >= this.animationAt) {
-      this.animate(t, this.strideDistance)
-      this.strideDistance = 0
-      this.animationAt = t + 0.08
+    this.poseElapsed += dt
+    // Update the rendered root on every simulation step. Bones and terrain
+    // contacts can be sampled less often at a distance.
+    if (d < 24 || t >= this.animationAt) {
+      this.animate(t, this.strideDistance, this.poseElapsed, 1 - T.MathUtils.smoothstep(d, 14, 22))
+      this.strideDistance = this.poseElapsed = 0
+      this.animationAt = t + 0.09
+    } else {
+      this.body.rotation.y = this.yaw
+      const ground = elevation(pos.x, pos.z)
+      pos.y += ground - elevation(x, z)
+      this.shadow.position.set(pos.x, ground + 0.105, pos.z)
     }
   }
-  animate(t: number, dist: number) {
-    const a = this.parts
-    const lean = Math.min(1, this.speed / 2.12)
+  animate(t: number, dist: number, dt = 1 / 60, groundWeight = 1) {
     this.stride += dist * [4.34, 4.91, 3.81, 4.17, 3.63][this.type]
-    const gait = this.stride,
-      cycle = Math.sin(gait),
-      breath = t * [2.3, 3.8, 1.42, 2.82, 1.91][this.type] + this.id * 3
-    const limp = Math.sin(breath * 0.78),
-      sway = Math.sin(gait + 0.7)
-    const stun = Math.min(1, this.stun * 3),
-      reach = Math.max(0, 1 - Math.abs(1.29 - this.attack) * 2.79)
-    this.body.rotation.y = this.yaw
-    this.pos.y = -0.027 + (-0.05 + 0.041 * Math.cos(gait * 2)) * lean
+    this.motion.pose(this, t, dist, dt, groundWeight)
     this.shadow.position.set(this.pos.x, elevation(this.pos.x, this.pos.z) + 0.105, this.pos.z)
-    a.Spine.rotation.set(
-      [0.259, 0.46, 0.118, 0.32, 0.54][this.type] + 0.15 * lean + 0.045 * limp + 0.26 * stun + 0.17 * reach,
-      0.15 * cycle * lean,
-      [0.109, -0.126, 0.044, 0.185, -0.2][this.type] + 0.084 * sway * lean,
-    )
-    a.Head.rotation.set(
-      -0.09 + Math.sin(breath) * 0.088 + stun * 0.53,
-      -0.13 * cycle + 0.17 * limp + T.MathUtils.clamp(this.turn, -0.64, 0.64) * 0.75,
-      0.14 + Math.sin(breath * 1.3) * 0.12,
-    )
-    for (const s of [-1, 1]) {
-      const side = s === 1 ? 'R' : 'L',
-        step = cycle * s
-      // A linear stance phase plants the foot in world space. Solve the two
-      // leg segments for the ankle, lifting the other boot over the puddles.
-      const lift = Math.max(0, s * Math.cos(gait))
-      const walking = Math.min(1, this.speed / 0.56)
-      const stride = lift > 0 ? step * 1.57 : Math.asin(step)
-      const z = (stride / 4.34) * walking + 0.064 * s * (1 - walking)
-      const y = 0.89 + this.pos.y - 0.106 - lift * lift * 0.116 * walking
-      const len = Math.min(0.787, Math.hypot(y, z))
-      const hip = -Math.atan2(z, y) - Math.acos((len * len + 0.403 ** 2 - 0.385 ** 2) / (2 * len * 0.403))
-      const knee = Math.PI - Math.acos((0.403 ** 2 + 0.385 ** 2 - len * len) / (2 * 0.403 * 0.385))
-      a['Thigh' + side].rotation.set(hip, 0, 0.073 * s)
-      a['Shin' + side].rotation.x = knee
-      a['Boot' + side].rotation.x = -hip - knee + 0.24 * lift * walking
-      a['Arm' + side].rotation.set(
-        0.38 * lean * step -
-          [0.56, 0.29, 0.71, 1.09, 0.85][this.type] +
-          0.263 * s -
-          0.71 * reach -
-          0.57 * stun,
-        0.13 * s,
-        s * (0.193 + 0.086 * limp + 0.32 * stun),
-      )
-      a['Fore' + side].rotation.x = -0.42 + 0.156 * s - 0.21 * lean * step - 0.13 * limp
-    }
-    this.pos.y += elevation(this.pos.x, this.pos.z)
   }
 }
 export function population(e: Engine) {

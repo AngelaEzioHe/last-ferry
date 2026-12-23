@@ -568,7 +568,7 @@ export class Game {
       )
       this.weatherFX(this.time, this.settings.reduce, () => this.sound.thunder(), rainfall, inside)
       if (menu) {
-        this.titleWorker.animate(this.time, 0)
+        this.titleWorker.animate(this.time, 0, dt)
         this.titleFX(this.time, [false, false], 0)
       } else {
         this.world.departure = this.departure
