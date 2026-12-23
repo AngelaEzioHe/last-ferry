@@ -95,6 +95,7 @@ Open [http://127.0.0.1:5173/](http://127.0.0.1:5173/). If you downloaded the sou
 ## Releases and roadmap
 
 - **Web edition**  Play directly on [GitHub Pages](https://angelaeziohe.github.io/last-ferry/). Web deployments and offline downloads ship separately.
+- **[v2.3.0 · The Infected](https://github.com/AngelaEzioHe/last-ferry/releases/tag/v2.3.0)**  Five redesigned infected use distinct movements and pursuit tactics. Watch for captioned warnings to sidestep a rush or interrupt a barricade shove with a light pulse.
 - **[v2.2.0 · Living Harbor](https://github.com/AngelaEzioHe/last-ferry/releases/tag/v2.2.0)**  Updated scenery, materials and bilingual signs across the harbor. Waypoints follow interaction points on screen and show a direction arrow at the edge when you look away.
 - **[v2.1.0 · Immersion Update](https://github.com/AngelaEzioHe/last-ferry/releases/tag/v2.1.0)**  Added first-person arms, a handheld flashlight and a development overlay. Rebuilt [Tide Mart](docs/TIDE-MART.md).
 - **[v2.0.0](https://github.com/AngelaEzioHe/last-ferry/releases/tag/v2.0.0) · December 13, 2026**  First public release, with two languages, seven districts, five infected types, four endings and single-file offline play.

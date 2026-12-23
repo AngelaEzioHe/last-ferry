@@ -95,6 +95,7 @@ npm run dev
 ## 版本与计划
 
 - **当前网页版**　[GitHub Pages](https://angelaeziohe.github.io/last-ferry/) 支持直接游玩。网页和单文件下载分开发布。
+- **[v2.3.0 · The Infected](https://github.com/AngelaEzioHe/last-ferry/releases/tag/v2.3.0)**　重塑五类感染者的外形与动作。观察它们如何追踪声音、蓄势冲刺和推动路障，利用预警字幕侧闪或用光脉冲打断。
 - **[v2.2.0 · Living Harbor](https://github.com/AngelaEzioHe/last-ferry/releases/tag/v2.2.0)**　翻新全港环境、材质和中英双语导视。任务标记跟随场景中的交互点，转出视野后在屏幕边缘指示方向。
 - **[v2.1.0 · Immersion Update](https://github.com/AngelaEzioHe/last-ferry/releases/tag/v2.1.0)**　加入第一人称手臂、手持手电和开发调试面板，重制[潮汐便利店](docs/TIDE-MART.md)。
 - **[v2.0.0](https://github.com/AngelaEzioHe/last-ferry/releases/tag/v2.0.0) · 2026-12-13**　首次公开发布。包含双语界面、七个区域、五类感染者、四种结局和单文件离线版。
