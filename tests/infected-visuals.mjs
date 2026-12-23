@@ -6,9 +6,10 @@ import { chromium } from 'playwright'
 const stage = process.argv[2]
 assert(['before', 'after'].includes(stage), 'Choose before or after')
 const round = process.argv[3] ?? '07A'
-assert(/^07A(?:-[a-z0-9-]+)?$/.test(round), 'Choose a 07A evidence directory')
+assert(/^(07A|07B1)(?:-[a-z0-9-]+)?$/.test(round), 'Choose an infected evidence directory')
 const folder = 'tests/results/' + round
 const out = folder + '/' + stage
+const expectSkin = round === '07B1' && stage === 'after'
 await mkdir(out, { recursive: true })
 const names = ['Deckhand', 'Sprinter', 'Rigger', 'Listener', 'Bloom']
 const viewport = { width: 1360, height: 800 }
@@ -37,6 +38,26 @@ try {
   })
 
   const views = [
+    ...(round === '07B1'
+      ? [
+          {
+            label: '2.4 m · 极限弯肘与躯干转向',
+            pose: 'reach',
+            distance: 2.4,
+            preset: 3,
+            torch: 2,
+            height: 580,
+          },
+          {
+            label: '2.4 m · 抬腿、屈膝与弯腰',
+            pose: 'step',
+            distance: 2.4,
+            preset: 3,
+            torch: 2,
+            height: 580,
+          },
+        ]
+      : []),
     { label: '1.8 m · 衣领、头与肩 · 强光', distance: 1.8, close: true, preset: 3, torch: 2, height: 560 },
     { label: '3.5 m · 强光 · 高画质', distance: 3.5, preset: 3, torch: 2, height: 530 },
     { label: '10 m · 关灯 · 高画质', distance: 10, preset: 3, torch: 0, height: 220 },
@@ -66,6 +87,20 @@ try {
           actor.yaw = view.back ? Math.PI + 0.5 : view.black ? 0.95 : 0.53
           actor.turn = 0
           actor.animate(2.35, 0)
+          if (view.pose === 'reach') {
+            actor.body.rotation.y = 0.84
+            actor.parts.Spine.rotation.set(0.38, 0.38, -0.12)
+            actor.parts.ArmR.rotation.set(-1.16, 0, -0.12)
+            actor.parts.ForeR.rotation.x = -1.75
+            actor.parts.ArmL.rotation.set(-0.92, 0.11, 0.28)
+            actor.parts.ForeL.rotation.x = -0.95
+          } else if (view.pose === 'step') {
+            actor.body.rotation.y = 0.65
+            actor.parts.Spine.rotation.set(0.62, -0.21, 0.08)
+            actor.parts.ThighR.rotation.x = -1.09
+            actor.parts.ShinR.rotation.x = 1.76
+            actor.parts.BootR.rotation.x = -0.64
+          }
           const y = layout.elevation(4, game.s.pos.z) + 1.64
           game.camera()
           e.camera.position.set(4, y, game.s.pos.z)
@@ -107,12 +142,12 @@ try {
     h1{font-size:23px} h2{font-size:16px;font-weight:500;margin:14px 0 6px}
     section div, header{display:grid;grid-template-columns:repeat(5,260px)}
     header span{text-align:center;font-weight:650}img{display:block;width:260px}
-  </style><h1>07A · ${stage === 'before' ? '改前' : '改后'} · 故事 650</h1>
+  </style><h1>${round} · ${stage === 'before' ? '改前' : '改后'} · 故事 650</h1>
   <header>${names.map((name) => '<span>' + name + '</span>').join('')}</header>${rows.join('')}`)
   await sheet.locator('body').screenshot({ path: out + '/lineup.png' })
   await sheet.close()
 
-  const motion = await page.evaluate(async () => {
+  const motion = await page.evaluate(async (expectSkin) => {
     const { Vector3 } = await import('/node_modules/.vite/deps/three.js')
     const anchor = { x: 4, z: -46 }
     if (layout.blocked(anchor.x, anchor.z, 0.49) || !layout.clear(4, -19, 4, -46, 0.1))
@@ -133,9 +168,13 @@ try {
       ]
       let meshes = 0
       actor.body.traverse((part) => {
-        if (part.isMesh) meshes++
+        if (part.isMesh) {
+          meshes++
+          if (Boolean(part.isSkinnedMesh) !== expectSkin) throw Error('Unexpected skin for type ' + type)
+        }
       })
-      if (meshes !== pivots.length + 1) throw Error('Unexpected number of joint meshes for type ' + type)
+      if (meshes !== (expectSkin ? 1 : pivots.length + 1))
+        throw Error('Unexpected number of joint meshes for type ' + type)
       const poses = samples.map(([pose, speed, attack, stun]) => {
         actor.pos.set(anchor.x, 0, anchor.z)
         Object.assign(actor, { speed, attack, stun, yaw: 0, turn: 0, stride: 0.7 })
@@ -155,11 +194,89 @@ try {
       })
       return { type, radius: actor.radius, poses }
     })
-  })
+  }, expectSkin)
 
   if (stage === 'after') {
     const baseline = JSON.parse(await readFile(folder + '/before/metrics.json', 'utf8'))
-    assert.deepEqual(motion, baseline.motion, 'Existing motion, named pivots and collision radii')
+    if (!expectSkin)
+      assert.deepEqual(motion, baseline.motion, 'Existing motion, named pivots and collision radii')
+    else
+      for (const [type, actor] of motion.entries()) {
+        const prior = baseline.motion[type]
+        assert.equal(actor.radius, prior.radius)
+        for (const [i, { pose, joints }] of actor.poses.entries()) {
+          const old = prior.poses[i]
+          assert.equal(pose, old.pose)
+          assert.deepEqual(Object.keys(joints), Object.keys(old.joints))
+          for (const [joint, values] of Object.entries(joints))
+            values.forEach((value, j) =>
+              assert(Math.abs(value - old.joints[joint][j]) < 1e-6, [type, pose, joint, j].join(' / ')),
+            )
+        }
+      }
+  }
+
+  let independent
+  if (expectSkin) {
+    independent = await page.evaluate(() => {
+      game.start(0, 650)
+      game.shot = true
+      game.time = 2.35
+      game.rainfall = 1
+      game.weather = 0
+      game.s.torch = 2
+      game.s.pos = { x: 4, z: -42.8 }
+      const [a, b] = game.workers.filter((worker) => worker.type === 0)
+      for (const worker of game.workers)
+        worker.body.visible = worker.shadow.visible = worker === a || worker === b
+      function pose(actor, x, speed) {
+        actor.pos.set(x, 0, -46)
+        Object.assign(actor, { yaw: 0.37, turn: 0, speed, stride: 0.8, stun: 0, attack: 0 })
+        actor.animate(2.35, 0)
+        actor.body.updateMatrixWorld(true)
+        return actor.body.getObjectByName('Surface')
+      }
+      const first = pose(a, 3.1, 0)
+      const second = pose(b, 4.9, 2.1)
+      if (first.geometry !== second.geometry || first.skeleton === second.skeleton)
+        throw Error('Expected shared vertex data and independent skeletons')
+      if (first.skeleton.bones.some((bone, i) => bone === second.skeleton.bones[i]))
+        throw Error('Instances share a bone')
+      const index = first.skeleton.bones.indexOf(a.parts.ForeR)
+      const joints = first.geometry.getAttribute('skinIndex')
+      const weights = first.geometry.getAttribute('skinWeight')
+      let elbow = -1
+      for (let i = 0; i < joints.count && elbow < 0; i++) {
+        for (let j = 0; j < 4; j++) {
+          const weight = weights.getComponent(i, j)
+          if (joints.getComponent(i, j) === index && weight > 0.2 && weight < 0.8) elbow = i
+        }
+      }
+      if (elbow < 0) throw Error('No blended right elbow vertex')
+      const sample = (mesh) => mesh.getVertexPosition(elbow, a.pos.clone())
+      const aPrior = sample(first)
+      const bPrior = sample(second)
+      a.parts.Spine.rotation.y = 0.32
+      a.parts.ArmR.rotation.x = -1.18
+      a.parts.ForeR.rotation.x = -1.65
+      b.parts.ThighR.rotation.x = -0.92
+      b.parts.ShinR.rotation.x = 1.58
+      b.parts.BootR.rotation.x = -0.66
+      a.body.updateMatrixWorld(true)
+      b.body.updateMatrixWorld(true)
+      const motion = sample(first).distanceTo(aPrior)
+      const bleed = sample(second).distanceTo(bPrior)
+      if (motion < 0.08 || bleed > 1e-9) throw Error('Elbow deformation or pose isolation failed')
+      game.camera()
+      e.camera.lookAt(4, 0.99, -46)
+      document.querySelector('#hud').hidden = true
+      game.frame(0)
+      return { sameType: 'Deckhand', movingElbowMetres: motion, secondElbowMovementMetres: bleed }
+    })
+    await page.screenshot({
+      path: out + '/independent.png',
+      clip: { x: 285, y: 100, width: 790, height: 580 },
+    })
   }
 
   const performanceSamples = []
@@ -259,6 +376,7 @@ try {
         offline: (await stat('dist/Last-Ferry.html')).size,
         performance: performanceSamples,
         motion,
+        independent,
       },
       null,
       2,

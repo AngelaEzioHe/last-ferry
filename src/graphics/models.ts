@@ -41,6 +41,10 @@ export class Batch {
     const g = new T.BufferGeometry()
     g.setAttribute('position', shape.attributes.position.clone())
     g.setAttribute('normal', shape.attributes.normal.clone())
+    if (shape.attributes.skinIndex) {
+      g.setAttribute('skinIndex', shape.attributes.skinIndex.clone())
+      g.setAttribute('skinWeight', shape.attributes.skinWeight.clone())
+    }
     g.setIndex(shape.index?.clone() || null)
     g.applyMatrix4(transform)
     const count = g.attributes.position.count
@@ -114,6 +118,69 @@ export function rig(name: string, material: T.Material, color?: string) {
     return result
   }
   return convert(models[name].getObjectByName(name)!)
+}
+
+type InfectedSkin = {
+  geometry: T.BufferGeometry
+  joints: { name: string; parent: number; offset: T.Vector3 }[]
+}
+const infectedSkins = new Map<string, InfectedSkin>()
+
+export function infectedRig(name: string, material: T.Material, color: string) {
+  const key = name + ':' + color
+  let skin = infectedSkins.get(key)
+  if (!skin) {
+    const root = modelRoot(name)
+    const toRoot = root.matrixWorld.clone().invert()
+    const primitives: T.SkinnedMesh[] = []
+    root.traverse((part) => {
+      if (part instanceof T.SkinnedMesh) primitives.push(part)
+    })
+    if (!primitives.length) throw new Error('Missing infected skin: ' + name)
+    const batch = new Batch()
+    for (const primitive of primitives) {
+      const paint = (primitive.material as T.Material).name
+      batch.add(
+        primitive.geometry,
+        toRoot.clone().multiply(primitive.matrixWorld),
+        paint.startsWith('P') ? color : paint,
+        true,
+      )
+    }
+    const bones = primitives[0].skeleton.bones
+    const centers = bones.map((bone) =>
+      new T.Vector3().setFromMatrixPosition(bone.matrixWorld).applyMatrix4(toRoot),
+    )
+    // Worker.animate uses the old game-space axes at every pivot. Keep
+    // the exported joint centers and order, with neutral axes in model space.
+    const joints = bones.map((bone, i) => {
+      const parent = bones.indexOf(bone.parent as T.Bone)
+      return {
+        name: bone.name.replace(name + '_', ''),
+        parent,
+        offset: parent < 0 ? centers[i] : centers[i].clone().sub(centers[parent]),
+      }
+    })
+    skin = { geometry: mergeGeometries(batch.pieces)!, joints }
+    infectedSkins.set(key, skin)
+  }
+  const root = new T.Group()
+  root.name = name
+  const bones = skin.joints.map(({ name, offset }) => {
+    const bone = new T.Bone()
+    bone.name = name
+    bone.position.copy(offset)
+    return bone
+  })
+  skin.joints.forEach(({ parent }, i) => (parent < 0 ? root : bones[parent]).add(bones[i]))
+  const mesh = new T.SkinnedMesh(skin.geometry, material)
+  mesh.name = 'Surface'
+  // One envelope for the full pose range avoids CPU skinning during culling.
+  mesh.boundingSphere = new T.Sphere(new T.Vector3(0, 1, 0), 1.5)
+  root.add(mesh)
+  root.updateMatrixWorld(true)
+  mesh.bind(new T.Skeleton(bones))
+  return root
 }
 
 // Keep a single lightweight inspector context and render only on open or rotation.

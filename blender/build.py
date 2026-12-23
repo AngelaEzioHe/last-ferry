@@ -9,8 +9,12 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-if args and (len(args) != 2 or args[0] != "--infected"):
-    raise SystemExit("Usage: blender -b -P blender/build.py -- --infected <candidate-directory>")
+infected_names = ("Deckhand", "Sprinter", "Rigger", "Listener", "Bloom")
+if args and (
+    len(args) not in (2, 3) or args[0] != "--infected"
+    or (len(args) == 3 and args[2] not in infected_names)
+):
+    raise SystemExit("Usage: blender -b -P blender/build.py -- --infected <candidate-directory> [character]")
 candidate = Path(args[1]).resolve() if args else None
 if candidate in {root / "blender", root / "public" / "models"}:
     raise SystemExit("Choose a separate candidate directory")
@@ -219,8 +223,10 @@ def module(name):
 
 def infected():
     global variant, costume
-    for variant, costume in enumerate(("Deckhand", "Sprinter", "Rigger", "Listener", "Bloom")):
-        module("infected.py")
+    module("infected_skin.py")
+    for variant, costume in enumerate(infected_names):
+        if len(args) < 3 or args[2] == costume:
+            module("infected.py")
 
 
 if candidate:

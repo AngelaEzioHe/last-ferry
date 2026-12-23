@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { Engine, canvasTexture, rng } from '../graphics/render'
-import { rig } from '../graphics/models'
+import { infectedRig } from '../graphics/models'
 import { distance, blocked, clear, elevation, zone, type Pos } from '../world/layout'
 import type { Run } from './quest'
 import type { Sound } from '../audio/audio'
@@ -70,7 +70,7 @@ export class Worker {
     this.type = id < 0 ? 0 : starts[id][0]
     const k = this.type
     this.radius = k === 2 || k === 4 ? 0.49 : 0.37
-    this.body = rig(types[k], e.metal, ['be711e', '7c3031', '87724a', '778984', '52384b'][k])
+    this.body = infectedRig(types[k], e.metal, ['be711e', '7c3031', '87724a', '778984', '52384b'][k])
     this.body.traverse((o) => {
       this.parts[o.name] = o
       if (o instanceof T.Mesh) o.layers.enable(2)

@@ -1,15 +1,16 @@
-"""Rigid joint meshes for the five infected dockworkers, in game metres.
+"""Character surfaces for the five infected dockworkers, in game metres.
 
 This module uses the mesh workshop in build.py. Geometry is authored relative
-to its animated joint. The runtime still supplies root scale and every pose.
+around the legacy pivots before infected_skin.py joins and weights the surfaces.
 """
 
 start(costume)
+shells = {}
 
 
 # The ring positions are explicit tailoring landmarks. Cloth adds a diagonal
 # drag crease and break at the hem. Rigid fittings use the underlying profile.
-def garment(rows, colors, sides=16, phase=0, drape=0, deform=None):
+def garment(rows, colors, sides=16, phase=0, drape=0, deform=None, joint_shell=False):
     vertices = []
     shade = []
     y0, y1 = rows[0][0], rows[-1][0]
@@ -38,6 +39,8 @@ def garment(rows, colors, sides=16, phase=0, drape=0, deform=None):
             )
             shade.append((damp, growth))
     base = len(current[3])
+    if joint_shell:
+        shells[current[0]] = (base, len(current[4]), sides, len(rows))
     current[3].extend(pt(v) for v in vertices)
     if drape or deform:
         for i, (damp, growth) in enumerate(shade):
@@ -350,6 +353,7 @@ chest_surface = garment(
     0.8,
     drape=0.037 if costume == "Deckhand" else 0.018,
     deform=swollen_shoulder if bloom else None,
+    joint_shell=True,
 )
 panel(
     chest_surface,
@@ -1061,6 +1065,7 @@ for s, side in [(1, "R"), (-1, "L")]:
         20,
         s,
         drape=0.016,
+        joint_shell=True,
     )
     if rigger or (costume == "Deckhand" and s == 1):
         a = 0.7 if s == 1 else pi - 0.7
@@ -1114,6 +1119,7 @@ for s, side in [(1, "R"), (-1, "L")]:
         20,
         -s,
         drape=0.013,
+        joint_shell=True,
     )
     if rigger:
         panel(
@@ -1122,8 +1128,8 @@ for s, side in [(1, "R"), (-1, "L")]:
                 (-0.137, 1.58, 0.35, 0),
                 (-0.114, 1.58, 0.7, 0.021),
                 (-0.056, 1.59, 0.83, 0.036),
-                (-0.005, 1.57, 0.66, 0.024),
-                (0.027, 1.56, 0.44, 0),
+                (-0.038, 1.57, 0.66, 0.020),
+                (-0.027, 1.56, 0.44, 0.009),
             ],
             lining,
             10,
@@ -1177,6 +1183,7 @@ for s, side in [(1, "R"), (-1, "L")]:
         20,
         s,
         drape=0.01 if bare else 0.017,
+        joint_shell=True,
     )
     if rigger:
         a = 0.93 if s == 1 else pi - 0.93
@@ -1210,14 +1217,9 @@ for s, side in [(1, "R"), (-1, "L")]:
         20,
         -s,
         drape=0.008 if bare else 0.014,
+        joint_shell=True,
     )
     sculpt_hand(s, rubber if rigger else skin, rigger)
 
 
-# Match the legacy named hierarchy. Deckhand uses the unprefixed joint names.
-if costume != "Deckhand":
-    for obj in parts[1:]:
-        obj[0] = costume + "_" + obj[0]
-        if obj[2] != costume:
-            obj[2] = costume + "_" + obj[2]
-finish((1 + variant * 1.45, 0, 8))
+finish_infected((1 + variant * 1.45, 0, 8))

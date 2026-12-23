@@ -150,17 +150,22 @@ vec3 illuminate(vec3 p,vec3 n,vec3 diffuse,vec3 ray,float gloss){
 }
 `
 const vertexShader = /*glsl*/ `
+#include <skinning_pars_vertex>
 varying vec3 p,N;
 varying vec4 paint;
 attribute vec4 tint;
 void main(){
   paint=tint;
+  vec3 transformed=position,objectNormal=normal;
+  #include <skinbase_vertex>
+  #include <skinnormal_vertex>
+  #include <skinning_vertex>
   mat4 world=modelMatrix;
   #ifdef USE_INSTANCING
   world=world*instanceMatrix;
   #endif
-  N=normalize(mat3(world)*normal);
-  vec4 v=world*vec4(position,1.);
+  N=normalize(mat3(world)*objectNormal);
+  vec4 v=world*vec4(transformed,1.);
   p=v.xyz; gl_Position=projectionMatrix*viewMatrix*v;
 }`
 const surface = /*glsl*/ `

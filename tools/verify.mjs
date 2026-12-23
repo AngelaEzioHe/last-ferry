@@ -75,6 +75,85 @@ function verifyPlayer(doc) {
   child('Button', 'Grip')
   child('Cord', 'Grip')
 }
+function verifyInfected(doc, name, bytes) {
+  const [skin] = doc.skins ?? []
+  assert.equal(doc.skins?.length, 1, name + ' skin')
+  const root = doc.nodes.find((node) => node.name === name)
+  assert(root && !root.translation && !root.rotation && !root.scale, name + ' root')
+  const jointNames = skin.joints.map((index) => doc.nodes[index].name.replace(name + '_', ''))
+  const hierarchy = { Pelvis: name, Spine: 'Pelvis', Head: 'Spine' }
+  for (const side of ['L', 'R'])
+    Object.assign(hierarchy, {
+      ['Arm' + side]: 'Spine',
+      ['Fore' + side]: 'Arm' + side,
+      ['Thigh' + side]: 'Pelvis',
+      ['Shin' + side]: 'Thigh' + side,
+      ['Boot' + side]: 'Shin' + side,
+    })
+  assert.deepEqual([...jointNames].sort(), Object.keys(hierarchy).sort(), name + ' joints')
+  for (const [joint, parent] of Object.entries(hierarchy)) {
+    const index = skin.joints[jointNames.indexOf(joint)]
+    const parentNode = joint === 'Pelvis' ? root : doc.nodes[skin.joints[jointNames.indexOf(parent)]]
+    assert(parentNode.children.includes(index), name + ' parent of ' + joint)
+  }
+  const inverse = doc.accessors[skin.inverseBindMatrices]
+  assert.equal(inverse.type, 'MAT4')
+  assert.equal(inverse.count, skin.joints.length)
+  const nodes = doc.nodes.filter((node) => node.skin === 0)
+  assert.equal(nodes.length, 1, name + ' skinned surface')
+  const bin = 28 + bytes.readUInt32LE(12)
+  function attribute(index, kind) {
+    const accessor = doc.accessors[index]
+    const view = doc.bufferViews[accessor.bufferView]
+    const component = accessor.componentType
+    const width = { 5121: 1, 5123: 2, 5126: 4 }[component]
+    assert(width && accessor.type === kind)
+    const stride = view.byteStride ?? width * (kind === 'MAT4' ? 16 : 4)
+    const start = bin + (view.byteOffset ?? 0) + (accessor.byteOffset ?? 0)
+    const divisor = accessor.normalized ? (component === 5121 ? 255 : 65535) : 1
+    return (vertex, channel) => {
+      const offset = start + stride * vertex + width * channel
+      if (component === 5126) return bytes.readFloatLE(offset)
+      return bytes.readUIntLE(offset, width) / divisor
+    }
+  }
+  const matrix = attribute(skin.inverseBindMatrices, 'MAT4')
+  for (let i = 0; i < skin.joints.length; i++)
+    for (let c = 0; c < 16; c++) assert(Number.isFinite(matrix(i, c)), name + ' inverse bind')
+  const blendedPairs = new Set()
+  for (const { attributes } of doc.meshes[nodes[0].mesh].primitives) {
+    for (const attr of ['POSITION', 'NORMAL', 'COLOR_0', 'JOINTS_0', 'WEIGHTS_0'])
+      assert(attr in attributes, name + ' missing ' + attr)
+    const count = doc.accessors[attributes.POSITION].count
+    assert.equal(doc.accessors[attributes.JOINTS_0].count, count)
+    assert.equal(doc.accessors[attributes.WEIGHTS_0].count, count)
+    const joint = attribute(attributes.JOINTS_0, 'VEC4')
+    const weight = attribute(attributes.WEIGHTS_0, 'VEC4')
+    for (let i = 0; i < count; i++) {
+      const active = []
+      let total = 0
+      for (let c = 0; c < 4; c++) {
+        const j = joint(i, c)
+        const w = weight(i, c)
+        assert(Number.isInteger(j) && j >= 0 && j < skin.joints.length, name + ' joint index')
+        assert(Number.isFinite(w) && w >= 0 && w <= 1, name + ' valid influence')
+        total += w
+        if (w > 0.02) active.push(jointNames[j])
+      }
+      assert(Math.abs(total - 1) < 0.0002, name + ' normalized weights')
+      for (const a of active) for (const b of active) blendedPairs.add(a + '/' + b)
+    }
+  }
+  for (const side of ['L', 'R'])
+    for (const [a, b] of [
+      ['Spine', 'Arm' + side],
+      ['Arm' + side, 'Fore' + side],
+      ['Thigh' + side, 'Shin' + side],
+    ])
+      assert(blendedPairs.has(a + '/' + b), name + ' missing blend across ' + a + '/' + b)
+  assert(blendedPairs.has('Spine/Pelvis'), name + ' missing waist blend')
+}
+
 for (const name of names) {
   const buf = await readFile(dir + name + '.glb')
   assert.equal(buf.toString('ascii', 0, 4), 'glTF', name)
@@ -103,6 +182,7 @@ for (const name of names) {
         name + ' ' + pivot,
       )
     }
+    if (name !== 'Refugee') verifyInfected(doc, name, buf)
   }
   for (const mat of doc.materials) {
     const rgb = Buffer.from(mat.name.slice(-6), 'hex')

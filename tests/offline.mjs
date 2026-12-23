@@ -28,20 +28,16 @@ try {
   })
   await page.goto(pathToFileURL(resolve('dist/Last-Ferry.html')).href)
   await page.waitForSelector('#start:enabled', { timeout: 12000 })
-  const player = await readFile('public/models/FirstPerson.glb', 'base64')
-  assert(
-    await page.evaluate(
-      (data) => window.harborAssets.FirstPerson === 'data:model/gltf-binary;base64,' + data,
-      player,
-    ),
-  )
-  const shop = await readFile('public/models/TideMart.glb', 'base64')
-  assert(
-    await page.evaluate(
-      (data) => window.harborAssets.TideMart === 'data:model/gltf-binary;base64,' + data,
-      shop,
-    ),
-  )
+  for (const name of ['FirstPerson', 'TideMart', 'Deckhand', 'Sprinter', 'Rigger', 'Listener', 'Bloom']) {
+    const data = await readFile('public/models/' + name + '.glb', 'base64')
+    assert(
+      await page.evaluate(
+        ({ name, data }) => window.harborAssets[name] === 'data:model/gltf-binary;base64,' + data,
+        { name, data },
+      ),
+      name + ' embedded asset',
+    )
+  }
   await page.waitForTimeout(850)
   await page.screenshot({ path: 'tests/results/offline.png' })
   await page.click('#start')
