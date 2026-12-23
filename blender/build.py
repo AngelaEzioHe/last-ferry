@@ -2,15 +2,24 @@
 Artists' coordinates below are metres in game space, +Y up, fronts toward +Z.
 """
 
-import bpy, math, random, os
+import bpy, math, random, os, sys
 from mathutils import Vector, Euler, Matrix
 from math import sin, cos, pi
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
-out = root / "public" / "models"
+args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+if args and (len(args) != 2 or args[0] != "--infected"):
+    raise SystemExit("Usage: blender -b -P blender/build.py -- --infected <candidate-directory>")
+candidate = Path(args[1]).resolve() if args else None
+if candidate in {root / "blender", root / "public" / "models"}:
+    raise SystemExit("Choose a separate candidate directory")
+out = candidate if candidate else root / "public" / "models"
 out.mkdir(parents=True, exist_ok=True)
-bpy.ops.wm.read_factory_settings(use_empty=True)
+if candidate:
+    bpy.ops.wm.open_mainfile(filepath=str(root / "blender" / "Harbor.blend"))
+else:
+    bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.context.preferences.filepaths.save_version = 0
 random.seed(23)
 R = random.uniform
@@ -28,7 +37,7 @@ lamp = "Lffdf9d"
 hot = "Lff421a"
 cool = "Lcef5ff"
 amber = "Lff9f32"
-mats = {}
+mats = {m.name: m for m in bpy.data.materials} if candidate else {}
 
 
 def material(c):
@@ -57,15 +66,18 @@ def pt(v):
 
 def start(name):
     global group, parts
-    group = bpy.data.collections.new(name)
-    bpy.context.scene.collection.children.link(group)
+    if candidate:
+        group = bpy.data.collections[name]
+    else:
+        group = bpy.data.collections.new(name)
+        bpy.context.scene.collection.children.link(group)
     parts = []
     part(name)
 
 
 def part(name, origin=(0, 0, 0), parent=None):
     global current
-    current = [name, origin, parent, [], [], [], []]
+    current = [name, origin, parent, [], [], [], [], {}]
     parts.append(current)
     return current
 
@@ -81,20 +93,33 @@ def add(v, f, c, smooth=False):
 def finish(pos=(0, 0, 0), bevel=0):
     bpy.ops.object.select_all(action="DESELECT")
     objs = {}
-    for name, o, par, v, f, colors, sm in parts:
+    for name, o, par, v, f, colors, sm, paint in parts:
         mesh = bpy.data.meshes.new(name)
         mesh.from_pydata(v, [], f)
-        obj = bpy.data.objects.new(name, mesh)
-        group.objects.link(obj)
+        if candidate:
+            obj = group.objects[name]
+            old = obj.data
+            obj.data = mesh
+            if not old.users:
+                bpy.data.meshes.remove(old)
+                mesh.name = name
+        else:
+            obj = bpy.data.objects.new(name, mesh)
+            group.objects.link(obj)
         objs[name] = obj
         if par:
             obj.parent = objs[par]
-        obj.location = pt(o)
+        if not candidate or par:
+            obj.location = pt(o)
         palette = list(dict.fromkeys(colors))
         for c in palette:
             mesh.materials.append(material(c))
         mesh.polygons.foreach_set("material_index", [palette.index(c) for c in colors])
         mesh.polygons.foreach_set("use_smooth", sm)
+        if paint:
+            color = mesh.color_attributes.new(name="Paint", type="BYTE_COLOR", domain="POINT")
+            for index, item in enumerate(color.data):
+                item.color = (*paint.get(index, (1, 1, 1)), 1)
         mesh.update()
         if bevel and name == group.name:
             mod = obj.modifiers.new("Rolled edges", "BEVEL")
@@ -105,16 +130,25 @@ def finish(pos=(0, 0, 0), bevel=0):
             mod.harden_normals = True
             obj.modifiers.new("Plate normals", "WEIGHTED_NORMAL")
         obj.select_set(True)
-    bpy.ops.export_scene.gltf(
-        filepath=str(out / (group.name + ".glb")),
-        use_selection=True,
-        export_format="GLB",
-        export_apply=True,
-        export_yup=True,
-        export_texcoords=False,
-        export_animations=False,
-    )
-    objs[group.name].location = pt(pos)
+    origin = objs[group.name]
+    placement = origin.matrix_basis.copy() if candidate else None
+    origin.matrix_basis = Matrix.Identity(4)
+    try:
+        bpy.ops.export_scene.gltf(
+            filepath=str(out / (group.name + ".glb")),
+            use_selection=True,
+            export_format="GLB",
+            export_apply=True,
+            export_yup=True,
+            export_texcoords=False,
+            export_animations=False,
+            export_vertex_color="ACTIVE",
+        )
+    finally:
+        if candidate:
+            origin.matrix_basis = placement
+        else:
+            origin.location = pt(pos)
 
 
 def box(p, d, c, r=None):
@@ -176,6 +210,23 @@ def rail(a, b, y, z, c=steel):
     for i in range(math.ceil((b - a) / 1.6) + 1):
         x = a + (b - a) * i / math.ceil((b - a) / 1.6)
         cyl((x, y, z), (x, y + 1, z), 0.033, c)
+
+
+def module(name):
+    file = root / "blender" / name
+    exec(compile(file.read_text(), str(file), "exec"), globals())
+
+
+def infected():
+    global variant, costume
+    for variant, costume in enumerate(("Deckhand", "Sprinter", "Rigger", "Listener", "Bloom")):
+        module("infected.py")
+
+
+if candidate:
+    infected()
+    bpy.ops.wm.save_as_mainfile(filepath=str(out / "Harbor.blend"), compress=True)
+    raise SystemExit
 
 
 # ISO cargo box. A material prefix marks surfaces which accept fleet paint.
@@ -510,15 +561,10 @@ finish((-24, 0, 3))
 bpy.ops.object.select_all(action="DESELECT")
 
 
-def module(name):
-    file = root / "blender" / name
-    exec(compile(file.read_text(), str(file), "exec"), globals())
-
-
-for variant, costume in enumerate(("Deckhand", "Sprinter", "Rigger", "Listener", "Bloom", "Refugee")):
-    civilian = costume == "Refugee"
-    module("humans.py")
-    module("costumes.py")
+infected()
+variant, costume, civilian = 5, "Refugee", True
+module("humans.py")
+module("costumes.py")
 module("districts.py")
 module("equipment.py")
 # Export a manifest for the offline and HTTP loaders.

@@ -37,7 +37,7 @@ function matrix(p: Point, s: Point, yaw = 0) {
 // Combine per-material Blender primitives into a single batch with per-vertex paint.
 export class Batch {
   pieces: T.BufferGeometry[] = []
-  add(shape: T.BufferGeometry, transform: T.Matrix4, paint: string) {
+  add(shape: T.BufferGeometry, transform: T.Matrix4, paint: string, vertexPaint = false) {
     const g = new T.BufferGeometry()
     g.setAttribute('position', shape.attributes.position.clone())
     g.setAttribute('normal', shape.attributes.normal.clone())
@@ -46,12 +46,14 @@ export class Batch {
     const count = g.attributes.position.count
     const attr = new T.BufferAttribute(new Float32Array(count * 4), 4)
     const color = parseInt(paint.slice(-6), 16)
+    const colors = vertexPaint ? shape.attributes.color : undefined
+    // glTF stores linear colors, while the storm shader's tint uses RGB paint values.
     for (let i = 0; i < count; i++)
       attr.setXYZW(
         i,
-        (color >> 16) / 255,
-        ((color >> 8) & 255) / 255,
-        (color & 255) / 255,
+        ((color >> 16) / 255) * (colors ? colors.getX(i) ** (1 / 2.2) : 1),
+        (((color >> 8) & 255) / 255) * (colors ? colors.getY(i) ** (1 / 2.2) : 1),
+        ((color & 255) / 255) * (colors ? colors.getZ(i) ** (1 / 2.2) : 1),
         paint.startsWith('L') ? 1 : 0,
       )
     g.setAttribute('tint', attr)
@@ -94,13 +96,14 @@ export function rig(name: string, material: T.Material, color?: string) {
     function collect(node: T.Object3D) {
       if (node instanceof T.Mesh) {
         const paint = node.material.name
-        batch.add(node.geometry, new T.Matrix4(), paint[0] === 'P' && color ? color : paint)
+        batch.add(node.geometry, new T.Matrix4(), paint[0] === 'P' && color ? color : paint, true)
       }
     }
     collect(obj)
     for (const child of obj.children) {
-      if (child instanceof T.Mesh && !child.children.length && !/^(Beacon|Switch|.*Boot)/.test(child.name))
-        collect(child)
+      // Only glTF mesh primitives can join their parent's draw batch. A
+      // single-primitive glTF node still owns its named animated pivot.
+      if (child instanceof T.Mesh && !child.children.length && !child.userData.name) collect(child)
       else parts.push(convert(child))
     }
     const result = batch.pieces.length ? batch.build(material) : new T.Group()
