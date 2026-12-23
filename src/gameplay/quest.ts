@@ -57,7 +57,7 @@ export function createRun(seed: number, difficulty: number) {
     blackout: 0,
   }
 }
-export type Run = ReturnType<typeof createRun>
+export type Run = ReturnType<typeof createRun> & { barricade?: number }
 export const left = (s: Run) => times[s.difficulty] - s.elapsed
 export const has = (s: Run, k: string) => s.flags.includes(k)
 export const messages: Record<string, string> = {

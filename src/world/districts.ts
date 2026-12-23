@@ -199,6 +199,13 @@ function industrial(w: World, materials: DistrictMaterials) {
   w.prop('Locker', -43, 7, -half, '', 0, true, 1, 'hide3')
   w.site('hide3', 'hide', '工装柜|Coat locker', -43, 7)
   dressWarehouse(w, materials)
+  const barricade = w.barricade
+  const [origin, parking] = barricade.stops
+  for (const side of [-1, 1]) {
+    const x = barricade.rect.x + side * 1.39
+    w.box(x, 0.096, (origin + parking) / 2, 0.09, 0.01, origin - parking + 0.8, 'b69648')
+    for (const z of barricade.stops) w.box(x - side * 0.21, 0.096, z, 0.43, 0.01, 0.09, 'b69648')
+  }
   for (const [i, x] of [-79, -34, -27, -19].entries())
     for (const z of [-7, 14, 31]) {
       if (x === -19 && z !== 31) continue

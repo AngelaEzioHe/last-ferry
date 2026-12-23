@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { elevation } from '../world/layout'
+import type { Phase } from './infected'
 
 const { clamp, damp, lerp, smoothstep } = T.MathUtils
 const sides = ['L', 'R'] as const
@@ -21,6 +22,7 @@ interface ActorPose {
   attack: number
   stun: number
   state: string
+  phase?: Phase
 }
 
 class Foot {
@@ -47,6 +49,9 @@ export class InfectedMotion {
   private strike = 0
   private stagger = 0
   private pelvis = 0
+  private windup = 0
+  private drive = 0
+  private breathless = 0
   private feet = [new Foot(), new Foot()]
   private swingFoot = -1
   private swingTime = 0
@@ -73,6 +78,7 @@ export class InfectedMotion {
     this.swingFoot = -1
     this.move.set(0, 0)
     this.turning = this.looking = this.effort = this.pursuit = this.strike = this.stagger = this.pelvis = 0
+    this.windup = this.drive = this.breathless = 0
   }
 
   pose(actor: ActorPose, time: number, distance: number, dt: number, groundWeight: number, look: number) {
@@ -100,6 +106,11 @@ export class InfectedMotion {
       actor.stun > 0 ? 0 : smoothstep(1.72 - actor.attack, 0, 0.43) * smoothstep(actor.attack, 0.72, 1.29)
     this.strike = damp(this.strike, reach, 22, dt)
     this.stagger = damp(this.stagger, actor.stun > 0 ? 1 : 0, actor.stun > 0 ? 22 : 7, dt)
+    if (type === 1 || type === 2) {
+      this.windup = damp(this.windup, +(actor.phase === 'windup'), 13, dt)
+      this.drive = damp(this.drive, +(actor.phase === 'surge' || actor.phase === 'shove'), 21, dt)
+      this.breathless = damp(this.breathless, +(actor.phase === 'recover'), 9, dt)
+    }
 
     const cycle = Math.sin(stride)
     const breath = time * [2.3, 3.8, 1.42, 2.82, 1.91][type] + actor.id * 3
@@ -108,6 +119,7 @@ export class InfectedMotion {
     const lean = this.effort * active
     const gait = this.effort * smoothstep(this.effort, 0, 0.29)
     const turnLean = this.turning * active
+    const bracing = type === 2 ? this.windup : 0
     body.rotation.y = yaw
     parts.Spine.rotation.set(
       [0.259, 0.46, 0.118, 0.32, 0.54][type] +
@@ -115,7 +127,10 @@ export class InfectedMotion {
         0.08 * this.pursuit * active +
         0.034 * limp +
         0.31 * this.stagger +
-        0.19 * this.strike,
+        0.19 * this.strike +
+        (type === 1 ? 0.48 : 0.24) * this.windup +
+        0.28 * this.drive +
+        (0.17 + 0.085 * Math.sin(time * 16)) * this.breathless,
       0.13 * cycle * lean + 0.21 * turnLean - 0.08 * this.strike,
       [0.109, -0.126, 0.044, 0.185, -0.2][type] +
         0.071 * Math.sin(stride + 0.7) * lean -
@@ -123,7 +138,13 @@ export class InfectedMotion {
         0.09 * this.stagger,
     )
     parts.Head.rotation.set(
-      -0.09 + Math.sin(breath) * 0.078 + this.stagger * 0.48 - this.strike * 0.12,
+      -0.09 +
+        Math.sin(breath) * 0.078 +
+        this.stagger * 0.48 -
+        this.strike * 0.12 -
+        0.27 * this.windup -
+        0.19 * this.drive +
+        0.15 * this.breathless,
       -0.11 * cycle * lean + 0.14 * limp + this.looking + 0.12 * turnLean,
       0.14 + Math.sin(breath * 1.3) * 0.1 - 0.07 * turnLean,
     )
@@ -134,16 +155,21 @@ export class InfectedMotion {
           [0.56, 0.29, 0.71, 1.09, 0.85][type] +
           0.263 * sign -
           0.78 * this.strike -
-          0.5 * this.stagger,
+          0.5 * this.stagger +
+          (type === 1 ? 0.69 + 0.19 * sign : -0.85) * this.windup -
+          (type === 1 ? 0.58 - 0.43 * sign : 1.06) * this.drive +
+          0.31 * this.breathless,
         0.13 * sign - 0.18 * turnLean,
-        sign * (0.19 + 0.08 * limp + 0.28 * this.stagger + 0.1 * this.strike),
+        sign * (0.19 + 0.08 * limp + 0.28 * this.stagger + 0.1 * this.strike + 0.46 * bracing),
       )
       parts['Fore' + side].rotation.x =
         -0.42 +
         0.156 * sign -
         0.18 * lean * cycle * sign -
         0.12 * limp -
-        0.36 * this.strike +
+        0.36 * this.strike -
+        0.79 * this.windup +
+        (type === 1 ? -0.21 : 0.3) * this.drive +
         0.22 * this.stagger
     }
     this.poseFeet(actor, dt, groundWeight, gait)
@@ -157,7 +183,13 @@ export class InfectedMotion {
     const c = Math.cos(yaw),
       s = Math.sin(yaw)
     const speed = this.move.length()
-    const pelvis = -0.039 - 0.062 * gait + 0.014 * Math.cos(stride * 2) * gait - 0.041 * this.stagger
+    const pelvis =
+      -0.039 -
+      0.062 * gait +
+      0.014 * Math.cos(stride * 2) * gait -
+      0.041 * this.stagger -
+      (actor.type === 1 ? 0.16 : 0.076) * this.windup -
+      0.065 * this.breathless
     let available = pelvis
     if (weight > 0) {
       for (const [i, foot] of this.feet.entries()) {

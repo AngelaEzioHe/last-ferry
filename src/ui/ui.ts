@@ -100,7 +100,7 @@ export class UI {
   <div id="vitals"><div>${icon('cross')}<strong id="hp"></strong><span id="stance"></span></div><div class="bar"><i id="health"></i></div><div class="bar thin"><i id="energy"></i></div></div>
   <div id="ability"><div id="battery"></div><div>${icon('pulse')}<span id="charge"></span></div><div class="bar"><i id="power"></i></div></div>
   <div id="reticle"></div><div id="use" hidden><div id="prompt"></div><div class="bar"><i id="progress"></i></div></div>
-  <div id="captions"><div id="tracking-cue" role="status"></div><div id="hint"></div></div>
+  <div id="captions"><div id="pursuit-cue" role="status"></div><div id="tracking-cue" role="status"></div><div id="hint"></div></div>
   <div class="marker" id="pin" aria-hidden="true" hidden><i></i>${icon('bearing')}<small></small></div>
   </div><div id="veil" hidden><section id="sheet"></section></div>`
     el('pause').onclick = () => game.pause()
@@ -595,6 +595,20 @@ export class UI {
       bar('progress', 100 * g.progress)
     }
     put('hint', g.noticeTime > 0 ? t(g.notice) : '')
+    const charge = g.workers.some((w) => w.type === 1 && w.phase === 'windup')
+    const shove = g.workers.some((w) => w.type === 2 && w.phase === 'windup')
+    put(
+      'pursuit-cue',
+      t(
+        charge && shove
+          ? '突袭者蓄势，重装工准备推障|Sprinter and Rigger winding up'
+          : charge
+            ? '突袭者压低身体 · 向侧面闪开|Sprinter coils · Dodge sideways'
+            : shove
+              ? '重装工抬臂低吼 · 离开路障黄线|Rigger braces · Clear the marked lane'
+              : '',
+      ),
+    )
     const cue = g.trackingCue
     put('tracking-cue', cue && cue.until > s.elapsed ? t(trackingCaptions[cue.cue]) : '')
   }

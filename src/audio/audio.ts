@@ -187,6 +187,18 @@ export class Sound {
       this.tone(118, 77, 0.54, volume * 0.076, 'triangle', 0.24, 0.15, pan)
     }
   }
+  pursuit(cue: 'charge' | 'brace' | 'shove', pan: number) {
+    if (cue === 'charge') {
+      this.tone(240, 550, 0.27, 0.13, 'triangle', 0, 0.04, pan)
+      this.tone(420, 670, 0.23, 0.12, 'sawtooth', 0.33, 0.036, pan)
+    } else if (cue === 'brace') {
+      this.tone(112, 53, 0.54, 0.18, 'sawtooth', 0, 0.085, pan)
+      this.tone(90, 53, 0.39, 0.16, 'triangle', 0.56, 0.055, pan)
+    } else if (this.ctx) {
+      this.noise(370, 0.16, 0.42)
+      this.tone(168, 63, 0.35, 0.13, 'triangle', 0, 0.02, pan)
+    }
+  }
   radio() {
     this.noise(2345, 0.114, 1.84)
     for (let i = 0; i < 6; i++)

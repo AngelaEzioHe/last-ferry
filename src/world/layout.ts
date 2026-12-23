@@ -36,14 +36,31 @@ const key = (x: number, z: number) => Math.floor(x / 6) * 100 + Math.floor(z / 6
 export function solid(x: number, z: number, w: number, h: number, angle = 0, id = '') {
   const b = { x, z, w, h, angle, id, active: true }
   obstacles.push(b)
+  for (const k of cells(b)) {
+    if (!grid.has(k)) grid.set(k, [])
+    grid.get(k)!.push(b)
+  }
+  return b
+}
+function* cells({ x, z, w, h }: Rect) {
   const radius = Math.hypot(w, h) / 2 + 1.3
   for (let i = Math.floor((x - radius) / 6); i <= Math.floor((x + radius) / 6); i++)
-    for (let j = Math.floor((z - radius) / 6); j <= Math.floor((z + radius) / 6); j++) {
-      const k = i * 100 + j
-      if (!grid.has(k)) grid.set(k, [])
-      grid.get(k)!.push(b)
-    }
-  return b
+    for (let j = Math.floor((z - radius) / 6); j <= Math.floor((z + radius) / 6); j++) yield i * 100 + j
+}
+export function relocate(rect: Rect, x: number, z: number) {
+  const next = new Set(cells({ ...rect, x, z }))
+  for (const k of cells(rect)) {
+    if (next.delete(k)) continue
+    const entries = grid.get(k)!
+    entries.splice(entries.indexOf(rect), 1)
+    if (!entries.length) grid.delete(k)
+  }
+  rect.x = x
+  rect.z = z
+  for (const k of next) {
+    if (!grid.has(k)) grid.set(k, [])
+    grid.get(k)!.push(rect)
+  }
 }
 export function blocked(x: number, z: number, r = 0.36, ignore = '-') {
   const [a, b, c, d] = bounds[zone({ x, z })]

@@ -459,7 +459,8 @@ input[type='checkbox'] {
   width: max-content;
   max-width: 78vw;
 }
-#tracking-cue {
+#tracking-cue,
+#pursuit-cue {
   width: max-content;
   max-width: min(76vw, 440px);
   padding: 5px 10px;
@@ -471,7 +472,8 @@ input[type='checkbox'] {
   line-height: 1.4;
 }
 #hint:empty,
-#tracking-cue:empty {
+#tracking-cue:empty,
+#pursuit-cue:empty {
   display: none;
 }
 @media (max-height: 610px) {
@@ -613,6 +615,7 @@ input[type='checkbox'] {
 .large #hint,
 .large #use,
 .large #tracking-cue,
+.large #pursuit-cue,
 .large #guide {
   font-size: 18px;
 }

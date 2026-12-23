@@ -6,6 +6,7 @@ import { glowMap } from './harbor'
 import { Engine, canvasTexture, rng } from '../graphics/render'
 import { sites, solid, rooms, distance, zone, elevation, type Pos, type Site, type Kind } from './layout'
 import { buildTown } from './districts'
+import { Barricade } from './barricade'
 
 export const iron = '283841',
   rust = '94452d',
@@ -79,6 +80,7 @@ export class World {
   cells = new Map<string, Batch>()
   lights: Lamp[] = []
   panels = new Map<string, T.Object3D>()
+  readonly barricade: Barricade
   models = new Map<string, T.BufferGeometry>()
   stamps = new Map<string, T.Matrix4[]>()
   glow = glowMap()
@@ -87,6 +89,8 @@ export class World {
   random = rng(1021)
   constructor(public e: Engine) {
     e.scene.add(this.group)
+    this.barricade = new Barricade(e)
+    this.group.add(this.barricade.body)
     buildTown(this)
     details(this)
     for (const cell of this.cells.values()) if (cell.pieces.length) this.group.add(cell.build(e.metal))
@@ -369,6 +373,7 @@ export class World {
   }
   update(t: number, p: Pos, flags: string[], blackout: boolean) {
     this.blackout = blackout
+    this.barricade.updateView(p)
     this.boat.position.set(
       -Math.min(90, this.departure ** 1.4),
       Math.sin(t * 0.64) * 0.064,

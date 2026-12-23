@@ -141,6 +141,8 @@ export class Game {
     this.world.group.visible = true
     this.e.town = true
     this.world.sync(this.s.flags)
+    this.world.barricade.restore(this.s.barricade)
+    this.s.barricade = this.world.barricade.progress
     for (const w of this.workers) w.reset(this.s.seed)
     this.resume()
     this.notify(
@@ -301,8 +303,7 @@ export class Game {
     this.emitSound('pulse', 19)
     for (const w of this.workers) {
       if (distance(s.pos, w.pos) < (upgraded ? 12 : 8) && clear(s.pos.x, s.pos.z, w.pos.x, w.pos.z, 0.08)) {
-        w.stun = (upgraded ? 5.8 : 3.8) * (w.type === 2 || w.type === 4 ? 0.56 : 1)
-        w.attack = 0
+        w.interrupt((upgraded ? 5.8 : 3.8) * (w.type === 2 || w.type === 4 ? 0.56 : 1))
       }
     }
   }
@@ -504,6 +505,8 @@ export class Game {
     if (s.battery <= 0) s.torch = 0
     this.move(dt)
     if (this.state !== 'running') return
+    const barricade = this.world.barricade
+    barricade.advance(dt, s.pos, this.workers)
     this.weather = Math.floor((s.elapsed + s.weather * 19) / 87) % 4
     let tension = 0
     let signal: { cue: TrackingCue; worker: Worker } | undefined
@@ -517,6 +520,7 @@ export class Game {
         (n) => this.hurt(n),
         this.sound,
         this.weather === 2 ? 0.63 : 1,
+        barricade,
       )
       if (w.state === 'pursue') tension = Math.max(tension, 1 - distance(s.pos, w.pos) / 19)
       const cue = w.tracking?.takeCue()
@@ -528,6 +532,9 @@ export class Game {
         }
       }
     }
+    const parked = barricade.progress === 1 && s.barricade !== 1
+    s.barricade = barricade.progress
+    if (parked) this.save()
     if (signal) {
       const { cue, worker } = signal
       const angle = Math.atan2(s.pos.x - worker.pos.x, s.pos.z - worker.pos.z)

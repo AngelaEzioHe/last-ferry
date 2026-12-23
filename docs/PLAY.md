@@ -42,11 +42,18 @@ Menus and conversations freeze the clock. Take your time reading the map and rec
 - The white line shows health. The thinner line below it tracks stamina. Rations reduce sprint fatigue for 90 seconds. Water restores stamina. Reserve a supply if a survivor asks for it.
 - The flashlight and pulse share a battery. A normal pulse spends nine charge, interrupts visible infected within eight metres and draws others toward the noise. The heavy worker and the mutation recover faster. Fit two circuit boards from the pack to shorten recovery. A locked customs annex holds another upgrade.
 - Dim your light, turn corners and crouch to break pursuit. Lockers marked for hiding provide cover. Fog reduces sight range. Pump repairs return some battery charge.
-- A **Deckhand** investigates a pump when it starts. Leave its approach clear and slip away while it checks the machinery. The running hum is only ambience.
-- A **Listener** checks the place it heard your footfall. Sprinting carries farther, even through walls. Crouch or stop behind cover, then leave the last noisy spot before it arrives.
-- **Bloom** watches a longer stretch of corridor and searches around the last place it saw you. Switch off the flashlight, break line of sight and hide or take a different exit. Nearby tracking sounds have captions even with audio muted.
 - Supplies take one slot each. If the pack is full the cache stays available. Progress items and the ten archive entries use separate storage. A run varies supplies, the nurse’s request, patrols, codes, weather timing and the service gate. Necessary quest components have fixed locations.
 - Use the chart to track tasks. The diamond follows the target in view, and an arrow at the edge shows which way to turn. The distance is measured in a straight line. Passage markers connect separate map levels. You can return to shore from the aft end of the ferry until you confirm departure at the bridge.
+
+| Infected | Spot the cue | What to do |
+| --- | --- | --- |
+| Deckhand · 甲板工 | Yellow rain gear. A grunt and a turn toward a pump as it starts. | Clear the approach and leave while it checks the machinery. The running hum is ambience. |
+| Sprinter · 突袭者 | Lean frame. It coils low and makes a sharp rising call. | Move sideways during the warning. It rushes in the direction it picked and pauses to catch its breath. A pulse also interrupts the rush. |
+| Rigger · 重装工 | Broad shoulders. It lifts both arms and gives a low warning at the marked movable barricade in West Warehouse. | Leave the yellow lane and go around either end. Pulse before contact if you have a clear view of the Rigger. |
+| Listener · 听者 | Headgear. Short chirps as it checks a footfall. | Crouch behind cover and leave the last noisy spot. Sprinting carries through walls. |
+| Bloom · 变异体 | Asymmetric growth. A drawn-out growl as it searches around the last place it saw you. | Dim the light, round a corner and hide or leave by another exit. |
+
+The HUD captions these cues in Chinese and English, including when audio is muted.
 
 <details>
 <summary>Route and ending spoilers</summary>
@@ -61,4 +68,4 @@ Lin needs the pharmacy parcel. Mei needs water or food, with a guaranteed matchi
 
 There is one active run per browser storage location. The game saves periodically in safer conditions, on progress and inventory changes, on returning to the menu and on page exit when possible. Pause also offers **Save and resume**. New game replaces the active run. Restart uses its original seed. Winning clears Continue.
 
-Major progress creates a checkpoint. Loading it restores at least 65 health and 40 battery charge, rewinds at least 30 seconds up to the start, and gives at least three minutes remaining. Reloading a save recreates patrols from the seed with a short grace period. Their exact positions and transient sounds are not serialized. If persistent storage is blocked, saves fall back to memory until the page closes. Browsers may separate saves for local files, hosted copies and private windows.
+Major progress creates a checkpoint. Loading it restores at least 65 health and 40 battery charge, rewinds at least 30 seconds up to the start, and gives at least three minutes remaining. Reloading a save recreates patrols from the seed with a short grace period and restores the barricade position from that save. Enemy positions and transient sounds are not serialized. If persistent storage is blocked, saves fall back to memory until the page closes. Browsers may separate saves for local files, hosted copies and private windows.
